@@ -8,10 +8,34 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private var healthPermissionReply: MethodChannel.Result? = null
     private var png: ByteArray? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/health").setMethodCallHandler { call, result ->
+            if (android.os.Build.VERSION.SDK_INT < 34) {
+                result.error("unsupported", "Sinkronisasi ini membutuhkan Android 14 atau lebih baru.", null)
+            } else try {
+                val health = FitCloudHealth(this)
+                when (call.method) {
+                    "read" -> health.read(result)
+                    "permissions" -> {
+                        val missing = health.permissions.values.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                        if (healthPermissionReply != null) result.error("busy", "Permintaan izin sedang berjalan.", null)
+                        else if (missing.isEmpty()) result.success(null)
+                        else {
+                            healthPermissionReply = result
+                            requestPermissions(missing.toTypedArray(), 421)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (error: Exception) {
+                if (call.method == "permissions") healthPermissionReply = null
+                result.error("health", error.localizedMessage, null)
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/companion").setMethodCallHandler { call, result ->
             if (call.method == "open") {
                 val intent = packageManager.getLaunchIntentForPackage("com.topstep.fitcloudpro")
@@ -44,6 +68,14 @@ class MainActivity : FlutterActivity() {
                     result.error("export", error.message, null)
                 }
             }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 421) {
+            healthPermissionReply?.success(null)
+            healthPermissionReply = null
         }
     }
 

@@ -1,6 +1,14 @@
-﻿# PRD OhMyWatch (OMW)
+# PRD OhMyWatch (OMW)
 
 **Platform awal** Android · **Perangkat sasaran** OLIKE META S1 LITE · **Acuan implementasi** 29 Desember 2026, commit `7c426b5`.
+
+## Hasil uji lanjutan dan jalur sinkronisasi
+
+Pada uji lanjutan, OMW berhasil menyelesaikan koneksi dan penemuan layanan pada META S1 Lite setelah FitCloudPro ditutup sementara. Pada sesi tersebut baterai dan firmware standar belum terbaca. Hasil ini memperbarui catatan uji awal di bagian 3.
+
+Menu **Sinkronisasi jam** di halaman awal menggunakan Health Connect pada Android 14 ke atas. FitCloudPro menangani sinkronisasi dengan jam dan ekspor ke Health Connect. OMW membaca langkah, durasi tidur, dan rata-rata detak jantung sejak tengah malam waktu lokal untuk data dengan asal paket FitCloudPro. Pengguna memilih izin yang diberikan. Waktu pemeriksaan menunjukkan kapan OMW membaca Health Connect. Catatan kosong dan izin yang belum diberikan ditampilkan secara terpisah.
+
+Saat inventarisasi aplikasi di HP, halaman perangkat FitCloudPro menawarkan alarm, pengingat aktivitas, pengingat minum, dorong olahraga, dan laporan cuaca. Pada pengujian lanjutan, halaman perangkat mengonfirmasi **OLIKE META S1 LITE ? Tersambung**. Setelah izin ekspor FitCloudPro dan izin baca OMW aktif, permintaan Health Connect dari OMW berhasil. Ketiga kategori hari itu masih kosong setelah percobaan refresh. Transfer sampel nyata masih perlu diuji. Dukungan per fitur di META S1 Lite perlu dikonfirmasi setelah binding di FitCloudPro. Untuk menjalankan sinkronisasi vendor, gunakan identitas pengguna yang sebelumnya mengikat jam. Contoh SDK menyebut binding dengan identitas berbeda dapat menghapus data pengguna lama.
 
 ## 1. Tujuan produk
 

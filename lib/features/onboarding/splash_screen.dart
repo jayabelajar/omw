@@ -79,6 +79,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 onPressed: () => context.go('/pairing'),
               ),
               CupertinoButton(
+                onPressed: () => context.push('/watch-sync'),
+                child: const Text('Sinkronisasi jam'),
+              ),
+              CupertinoButton(
                 onPressed: () => context.go('/home'),
                 child: const Text('Explore demo'),
               ),

@@ -7,6 +7,7 @@ import '../features/faces/face_editor_screen.dart';
 import '../features/faces/faces_screen.dart';
 import '../features/find/find_watch_screen.dart';
 import '../features/health/health_screen.dart';
+import '../features/health/watch_sync_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/onboarding/pairing_screen.dart';
@@ -24,6 +25,10 @@ GoRouter buildAppRouter() {
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     routes: [
+      GoRoute(
+        path: '/watch-sync',
+        builder: (context, state) => const WatchSyncScreen(),
+      ),
       GoRoute(
         path: '/splash',
         pageBuilder: (context, state) => const CupertinoPage(

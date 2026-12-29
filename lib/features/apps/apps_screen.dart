@@ -11,7 +11,8 @@ import '../../widgets/feedback.dart';
 import '../../widgets/indicators.dart';
 
 class AppsScreen extends ConsumerStatefulWidget {
-  const AppsScreen({super.key});
+  const AppsScreen({super.key, this.deviceActions});
+  final Map<String, VoidCallback>? deviceActions;
 
   @override
   ConsumerState<AppsScreen> createState() => _AppsScreenState();
@@ -52,78 +53,106 @@ class _AppsScreenState extends ConsumerState<AppsScreen> {
             ),
             sliver: SliverList.list(
               children: [
-                AppCard(
-                  icon: CupertinoIcons.square_grid_2x2_fill,
-                  title: '${watch.installedApps.length} Apps Installed',
-                  subtitle:
-                      '${watch.storage.usedGb.toStringAsFixed(1)} of ${watch.storage.totalGb.toStringAsFixed(0)} GB used',
-                  child: SegmentedStorageBar(storage: watch.storage),
-                ),
-                const SizedBox(height: 12),
-                CupertinoSearchTextField(
-                  placeholder: 'Search watch apps',
-                  backgroundColor: AppColors.card,
-                  style: AppTextStyles.body(),
-                  placeholderStyle: AppTextStyles.body(AppColors.textSecondary),
-                  onChanged: (v) => setState(() => _query = v),
-                ),
-                const SizedBox(height: 16),
-                Text('On Your Watch', style: AppTextStyles.cardTitle()),
-                const SizedBox(height: 8),
-                if (installed.isEmpty)
-                  EmptyState(
-                    icon: CupertinoIcons.square_stack_3d_up_slash,
-                    title: 'No Watch Apps',
-                    message: _query.isNotEmpty
-                        ? 'No installed apps match "$_query".'
-                        : 'Install apps below to customize your Demo Watch.',
-                  )
-                else
-                  for (final app in installed) ...[
-                    _InstalledAppRow(
-                      app: app,
-                      enabledControls: watch.isConnected,
-                      onToggle: (v) {
-                        HapticFeedback.lightImpact();
-                        notifier.toggleApp(app.id, v);
-                      },
-                      onUninstall: () async {
-                        final ok = await showConfirmSheet(
-                          context,
-                          title: 'Uninstall ${app.name}?',
-                          message:
-                              'Removes ${app.name} (${app.sizeMb} MB) from Demo Watch.',
-                          confirmLabel: 'Uninstall',
-                          isDestructive: true,
-                        );
-                        if (ok) {
-                          await notifier.uninstallApp(app.id);
-                          if (context.mounted) {
-                            AppToast.show(context, '${app.name} uninstalled');
+                if (widget.deviceActions != null) ...[
+                  CupertinoSearchTextField(
+                    placeholder: 'Search watch apps',
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('On Your Watch', style: AppTextStyles.cardTitle()),
+                  const SizedBox(height: 8),
+                  for (final item in widget.deviceActions!.entries.where(
+                    (item) =>
+                        item.key.toLowerCase().contains(_query.toLowerCase()),
+                  ))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: AppCard(
+                        title: item.key,
+                        showArrow: true,
+                        onTap: item.value,
+                        child: const SizedBox.shrink(),
+                      ),
+                    ),
+                ] else ...[
+                  AppCard(
+                    icon: CupertinoIcons.square_grid_2x2_fill,
+                    title: '${watch.installedApps.length} Apps Installed',
+                    subtitle:
+                        '${watch.storage.usedGb.toStringAsFixed(1)} of ${watch.storage.totalGb.toStringAsFixed(0)} GB used',
+                    child: SegmentedStorageBar(storage: watch.storage),
+                  ),
+                  const SizedBox(height: 12),
+                  CupertinoSearchTextField(
+                    placeholder: 'Search watch apps',
+                    backgroundColor: AppColors.card,
+                    style: AppTextStyles.body(),
+                    placeholderStyle: AppTextStyles.body(
+                      AppColors.textSecondary,
+                    ),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('On Your Watch', style: AppTextStyles.cardTitle()),
+                  const SizedBox(height: 8),
+                  if (installed.isEmpty)
+                    EmptyState(
+                      icon: CupertinoIcons.square_stack_3d_up_slash,
+                      title: 'No Watch Apps',
+                      message: _query.isNotEmpty
+                          ? 'No installed apps match "$_query".'
+                          : 'Install apps below to customize your Demo Watch.',
+                    )
+                  else
+                    for (final app in installed) ...[
+                      _InstalledAppRow(
+                        app: app,
+                        enabledControls: watch.isConnected,
+                        onToggle: (v) {
+                          HapticFeedback.lightImpact();
+                          notifier.toggleApp(app.id, v);
+                        },
+                        onUninstall: () async {
+                          final ok = await showConfirmSheet(
+                            context,
+                            title: 'Uninstall ${app.name}?',
+                            message:
+                                'Removes ${app.name} (${app.sizeMb} MB) from Demo Watch.',
+                            confirmLabel: 'Uninstall',
+                            isDestructive: true,
+                          );
+                          if (ok) {
+                            await notifier.uninstallApp(app.id);
+                            if (context.mounted) {
+                              AppToast.show(context, '${app.name} uninstalled');
+                            }
                           }
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                const SizedBox(height: 16),
-                Text('Available to Install', style: AppTextStyles.cardTitle()),
-                const SizedBox(height: 8),
-                if (available.isEmpty)
-                  const EmptyState(
-                    icon: CupertinoIcons.checkmark_seal_fill,
-                    title: 'All Caught Up',
-                    message: 'No additional apps match your search.',
-                  )
-                else
-                  for (final app in available) ...[
-                    _AvailableAppRow(
-                      app: app,
-                      enabledControls: watch.isConnected,
-                      onInstall: () => notifier.installApp(app.id),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  const SizedBox(height: 16),
+                  Text(
+                    'Available to Install',
+                    style: AppTextStyles.cardTitle(),
+                  ),
+                  const SizedBox(height: 8),
+                  if (available.isEmpty)
+                    const EmptyState(
+                      icon: CupertinoIcons.checkmark_seal_fill,
+                      title: 'All Caught Up',
+                      message: 'No additional apps match your search.',
+                    )
+                  else
+                    for (final app in available) ...[
+                      _AvailableAppRow(
+                        app: app,
+                        enabledControls: watch.isConnected,
+                        onInstall: () => notifier.installApp(app.id),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                ],
               ],
             ),
           ),
@@ -274,9 +303,8 @@ class _AvailableAppRow extends StatelessWidget {
                   : null,
               child: Text(
                 'Install',
-                style: AppTextStyles.caption(AppColors.bg).copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppTextStyles.caption(AppColors.bg)
+                    .copyWith(fontWeight: FontWeight.w700),
               ),
             ),
         ],

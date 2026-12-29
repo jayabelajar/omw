@@ -1,6 +1,6 @@
 # PRD OhMyWatch (OMW)
 
-**Platform awal** Android · **Perangkat sasaran** OLIKE META S1 LITE · **Acuan implementasi** 29 Desember 2026, commit `7c426b5`.
+**Platform awal** Android · **Perangkat sasaran** OLIKE META S1 LITE · **Acuan implementasi** 29 Desember 2026.
 
 ## Mode perangkat langsung di OMW
 
@@ -8,6 +8,7 @@ Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get
 
 | Kontrol pada OMW | Operasi di jam |
 |---|---|
+| Wallpaper di Faces | Pengguna memilih gambar bawaan atau galeri HP, mengonfirmasi slot, dan melihat progres transfer. OMW meminta geometri dial dari perangkat dan memakai template vendor. META S1 Lite melaporkan layar 240 × 296. |
 | Baterai | Meminta persentase baterai melalui protokol vendor. |
 | Aktivitas hari ini | Membaca total langkah, jarak dalam meter, dan energi dalam kilokalori dari ringkasan harian. |
 | Alarm | Membaca daftar, menambah alarm harian, dan mengubah status aktif alarm pilihan. Aplikasi mengambil daftar terkini sebelum menulis perubahan. |

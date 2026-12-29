@@ -1,5 +1,8 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:omw/data/mock_watch_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:omw/features/device/direct_watch_screen.dart';
@@ -22,18 +25,29 @@ void main() {
           'state' => 'DISCONNECTED',
           'connect' => true,
           'battery' => 51,
+          'wallpaperLast' => null,
           'activity' => {'steps': 320, 'meters': 150, 'kcal': 7.5},
           _ => throw UnsupportedError(call.method),
         };
       });
       addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
       await tester.pumpWidget(
-        const CupertinoApp(home: DirectWatchScreen(address: address)),
+        ProviderScope(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+          child: const CupertinoApp(home: DirectWatchScreen(address: address)),
+        ),
       );
       await tester.pumpAndSettle();
       expect(find.textContaining('51%'), findsOneWidget);
-      expect(find.textContaining('320 langkah'), findsOneWidget);
-      expect(find.bySemanticsLabel('Pengaturan'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Health Today'),
+        280,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('320'), findsOneWidget);
+      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
       expect(calls, containsAllInOrder(['connect', 'battery', 'activity']));
       await tester.pumpWidget(const SizedBox());
     },

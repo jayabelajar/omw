@@ -21,6 +21,7 @@ class WatchControls(app: Application) {
     private val lifecycle = object : ProcessLifecycleManager() {}
     private val sdk = lazy { FcSDK.Builder(app, lifecycle).build() }
     private val connector get() = sdk.value.connector
+    private val wallpaper by lazy { WatchWallpaper(app, connector) }
     private var scanning: io.reactivex.rxjava3.disposables.Disposable? = null
     private var scanReply: MethodChannel.Result? = null
     private var busy = false
@@ -61,6 +62,7 @@ class WatchControls(app: Application) {
     }
 
     fun handle(call: MethodCall, reply: MethodChannel.Result) {
+        if (call.method == "wallpaperProgress") { reply.success(wallpaper.progress); return }
         if (busy) { reply.error("busy", "Tunggu perintah sebelumnya.", null); return }
         try {
             when (call.method) {
@@ -73,6 +75,10 @@ class WatchControls(app: Application) {
                 else -> {
                     check(connector.getConnectorState() == ConnectorState.CONNECTED) { "Jam terputus. Sambungkan kembali." }
                     when (call.method) {
+                        "wallpaperLast" -> reply.success(wallpaper.lastPreview())
+                        "wallpaperOptions" -> run(wallpaper.options(), reply)
+                        "wallpaperInstall" -> run(wallpaper.install(requireNotNull(call.argument<ByteArray>("image")),
+                            requireNotNull(call.argument<Int>("slot"))), reply, timeoutSeconds = 600)
                         "battery" -> run(connector.settingsFeature().requestBattery().map { it.percentage }, reply)
                         "activity" -> run(connector.dataFeature().syncItem(FcSyncDataType.TODAY_TOTAL_DATA).map {
                             val data = it.toTodayTotal() ?: error("Ringkasan belum tersedia di jam.")
@@ -190,7 +196,9 @@ class WatchControls(app: Application) {
                 if (connecting) connector.close()
                 val description = if (connecting && error is java.util.concurrent.TimeoutException) {
                     "Binding belum selesai. Gunakan alamat BLE data, bangunkan jam, lalu terima konfirmasi pada jam bila muncul."
-                } else error.localizedMessage ?: "Jam tidak merespons."
+                } else if (error is com.topstep.fitcloud.sdk.exception.FcDfuException) {
+                    "Transfer dial gagal (jenis ${error.errorType}, kode ${error.errorCode})."
+                } else error.localizedMessage ?: "Jam tidak merespons (${error.javaClass.simpleName})."
                 reply.error("watch", description, null)
             })
     }

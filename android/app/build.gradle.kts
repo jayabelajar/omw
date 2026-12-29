@@ -48,3 +48,7 @@ flutter {
     source = "../.."
 }
 
+
+dependencies {
+    implementation("com.topstep.wearkit:sdk-fitcloud:3.0.3.1")
+}

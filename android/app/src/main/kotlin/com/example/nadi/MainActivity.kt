@@ -8,11 +8,30 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pending: MethodChannel.Result? = null
+    private val watchControls by lazy { WatchControls(application) }
+
+    override fun onStart() {
+        super.onStart()
+        watchControls.foreground(true)
+    }
+
+    override fun onStop() {
+        watchControls.foreground(false)
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        watchControls.close()
+        super.onDestroy()
+    }
+
     private var healthPermissionReply: MethodChannel.Result? = null
     private var png: ByteArray? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/watch")
+            .setMethodCallHandler(watchControls::handle)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/health").setMethodCallHandler { call, result ->
             if (android.os.Build.VERSION.SDK_INT < 34) {
                 result.error("unsupported", "Sinkronisasi ini membutuhkan Android 14 atau lebih baru.", null)

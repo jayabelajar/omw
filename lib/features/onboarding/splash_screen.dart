@@ -23,71 +23,80 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return CupertinoPageScaffold(
       backgroundColor: AppColors.bg,
       child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.screenPadding),
-          child: Column(
-            children: [
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpacing.screenPadding),
+              sliver: SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
                   children: [
+                    const Spacer(),
                     Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.lime,
-                        shape: BoxShape.circle,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.pillRadius,
+                        ),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.lime,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'OMW',
+                            style: AppTextStyles.caption(AppColors.textPrimary)
+                                .copyWith(letterSpacing: 1.4),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(height: 28),
+                    WatchPreview(face: watch.activeFace, size: 176),
+                    const SizedBox(height: 32),
                     Text(
-                      'OMW',
-                      style: AppTextStyles.caption(AppColors.textPrimary)
-                          .copyWith(letterSpacing: 1.4),
+                      'OhMyWatch',
+                      style: AppTextStyles.hero(),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Hubungkan META S1 Lite untuk mengatur alarm, mencari jam, dan membaca aktivitas.',
+                      style: AppTextStyles.body(AppColors.textSecondary),
+                      textAlign: TextAlign.center,
+                    ),
+                    const Spacer(),
+                    PrimaryButton(
+                      label: 'Get Started',
+                      icon: CupertinoIcons.arrow_right,
+                      onPressed: () => context.go('/pairing'),
+                    ),
+                    CupertinoButton(
+                      onPressed: () => context.push('/watch-sync'),
+                      child: const Text('Riwayat Health Connect'),
+                    ),
+                    CupertinoButton(
+                      onPressed: () => context.go('/home'),
+                      child: const Text('Explore demo'),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 28),
-              WatchPreview(face: watch.activeFace, size: 176),
-              const SizedBox(height: 32),
-              Text(
-                'OhMyWatch',
-                style: AppTextStyles.hero(),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Connect your watch to see its available device information.',
-                style: AppTextStyles.body(AppColors.textSecondary),
-                textAlign: TextAlign.center,
-              ),
-              const Spacer(),
-              PrimaryButton(
-                label: 'Get Started',
-                icon: CupertinoIcons.arrow_right,
-                onPressed: () => context.go('/pairing'),
-              ),
-              CupertinoButton(
-                onPressed: () => context.push('/watch-sync'),
-                child: const Text('Sinkronisasi jam'),
-              ),
-              CupertinoButton(
-                onPressed: () => context.go('/home'),
-                child: const Text('Explore demo'),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

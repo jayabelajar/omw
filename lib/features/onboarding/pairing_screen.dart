@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:convert';
+
+import '../device/direct_watch_screen.dart';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
@@ -20,10 +21,7 @@ class PairingScreen extends StatefulWidget {
 
 class _PairingScreenState extends State<PairingScreen> {
   final devices = <BluetoothDevice, String>{};
-  final readings = <String, String>{};
   StreamSubscription<List<ScanResult>>? results;
-  StreamSubscription<BluetoothConnectionState>? connection;
-  BluetoothDevice? selected;
   bool busy = false;
   String status = 'Scan for your OLIKE META S1 Lite nearby.';
 
@@ -32,20 +30,41 @@ class _PairingScreenState extends State<PairingScreen> {
       .replaceAll(RegExp('[^a-z0-9]'), '')
       .contains('metas1lite');
 
-  Future<void> openCompanion() async {
+  final addressInput = TextEditingController();
+  String? remembered;
+
+  @override
+  void initState() {
+    super.initState();
+    loadRemembered();
+  }
+
+  Future<void> loadRemembered() async {
     try {
-      final opened = await const MethodChannel('omw/companion')
-          .invokeMethod<bool>('open');
-      if (mounted && opened != true) {
-        setState(
-          () => status = 'Install FitCloudPro to use companion features.',
-        );
-      }
-    } on PlatformException catch (error) {
+      final address = await const MethodChannel('omw/watch')
+          .invokeMethod<String>('saved');
+      if (mounted) setState(() => remembered = address);
+    } on MissingPluginException {
+      // Some hosts only provide the demo.
+    } on PlatformException catch (e) {
       if (mounted) {
-        setState(() => status = error.message ?? 'Could not open FitCloudPro.');
+        setState(() => status = e.message ?? 'Gagal membaca perangkat.');
       }
     }
+  }
+
+  Future<void> openAddress(String address) async {
+    final normalized = address.trim().toUpperCase();
+    if (!RegExp(r'^(?:[0-9A-F]{2}:){5}[0-9A-F]{2}$').hasMatch(normalized)) {
+      setState(() => status = 'Isi alamat BLE dalam format AA:BB:CC:DD:EE:FF.');
+      return;
+    }
+    await Navigator.of(context).push(
+      CupertinoPageRoute<void>(
+        builder: (_) => DirectWatchScreen(address: normalized),
+      ),
+    );
+    if (mounted) await loadRemembered();
   }
 
   Future<void> scan() async {
@@ -77,12 +96,10 @@ class _PairingScreenState extends State<PairingScreen> {
         },
       );
       await FlutterBluePlus.startScan(timeout: const Duration(seconds: 8));
-      for (final device in [
-        ...await FlutterBluePlus.systemDevices([]),
-        ...await FlutterBluePlus.bondedDevices,
-      ]) {
-        if (!matchesWatch(device.platformName)) continue;
-        devices.putIfAbsent(device, () => device.platformName);
+      for (final device in await FlutterBluePlus.systemDevices([])) {
+        if (matchesWatch(device.platformName)) {
+          devices.putIfAbsent(device, () => device.platformName);
+        }
       }
       await FlutterBluePlus.isScanning.where((active) => !active).first;
       if (mounted && !status.startsWith('Scan failed')) {
@@ -99,87 +116,16 @@ class _PairingScreenState extends State<PairingScreen> {
     }
   }
 
-  Future<void> connect(BluetoothDevice device) async {
-    setState(() {
-      selected = device;
-      busy = true;
-      status = 'Connecting…';
-      readings.clear();
-    });
-    try {
-      await device.connect(timeout: const Duration(seconds: 15));
-      if (!mounted) {
-        await device.disconnect();
-        return;
-      }
-      connection = device.connectionState.listen((state) {
-        if (mounted && state == BluetoothConnectionState.disconnected) {
-          setState(() {
-            selected = null;
-            readings.clear();
-            status = 'Watch disconnected.';
-          });
-        }
-      });
-      final services = await device.discoverServices();
-      final values = <String, String>{};
-      for (final service in services) {
-        for (final characteristic in service.characteristics) {
-          if (!characteristic.properties.read) continue;
-          final battery =
-              service.uuid == Guid('180f') &&
-              characteristic.uuid == Guid('2a19');
-          final firmware =
-              service.uuid == Guid('180a') &&
-              characteristic.uuid == Guid('2a26');
-          if (!battery && !firmware) continue;
-          try {
-            final bytes = await characteristic.read();
-            if (battery && bytes.length == 1 && bytes.first <= 100) {
-              values['Battery'] = '${bytes.first}%';
-            }
-            if (firmware && bytes.isNotEmpty) {
-              values['Firmware'] = utf8.decode(bytes);
-            }
-          } catch (_) {
-            // Some watches require vendor authorization for optional reads.
-          }
-        }
-      }
-      if (mounted && selected == device && device.isConnected) {
-        setState(() {
-          readings.addAll(values);
-          status = values.isEmpty
-              ? 'Connected. Battery and firmware readings are unavailable.'
-              : 'Connected';
-        });
-      }
-    } catch (error) {
-      await connection?.cancel();
-      await device.disconnect();
-      if (mounted) {
-        setState(() {
-          selected = null;
-          status = 'Connection failed: $error';
-        });
-      }
-    } finally {
-      if (mounted) setState(() => busy = false);
-    }
-  }
-
   @override
   void dispose() {
+    addressInput.dispose();
     results?.cancel();
-    connection?.cancel();
     if (FlutterBluePlus.isScanningNow) unawaited(FlutterBluePlus.stopScan());
-    selected?.disconnect();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final watch = selected;
     return CupertinoPageScaffold(
       backgroundColor: AppColors.bg,
       navigationBar: CupertinoNavigationBar(
@@ -197,13 +143,14 @@ class _PairingScreenState extends State<PairingScreen> {
             Text('Pair Your Watch', style: AppTextStyles.hero()),
             const SizedBox(height: 12),
             Text(status, style: AppTextStyles.body()),
-            CupertinoButton(
-              onPressed: busy ? null : openCompanion,
-              child: const Text('Watch faces & health in FitCloudPro'),
-            ),
             const SizedBox(height: 20),
+            if (remembered != null)
+              CupertinoButton(
+                onPressed: busy ? null : () => openAddress(remembered!),
+                child: const Text('Buka jam tersimpan'),
+              ),
             if (busy) const CupertinoActivityIndicator(),
-            if (watch == null) ...[
+            ...[
               PrimaryButton(
                 label: 'Scan for watches',
                 onPressed: busy ? null : scan,
@@ -211,25 +158,34 @@ class _PairingScreenState extends State<PairingScreen> {
               for (final entry in devices.entries)
                 AppCard(
                   title: entry.value.isEmpty ? 'Bluetooth device' : entry.value,
-                  onTap: busy ? null : () => connect(entry.key),
+                  onTap: busy
+                      ? null
+                      : () => openAddress(entry.key.remoteId.str),
                   child: Text(entry.key.remoteId.str),
                 ),
-            ] else
-              AppCard(
-                title: devices[watch]?.isNotEmpty == true
-                    ? devices[watch]
-                    : watch.remoteId.str,
-                child: Column(
-                  children: [
-                    for (final entry in readings.entries)
-                      Text('${entry.key}: ${entry.value}'),
-                    CupertinoButton(
-                      onPressed: busy ? null : () => watch.disconnect(),
-                      child: const Text('Disconnect'),
-                    ),
-                  ],
-                ),
+            ],
+            const SizedBox(height: 16),
+            AppCard(
+              title: 'Alamat BLE jam',
+              child: Column(
+                children: [
+                  const Text(
+                    'Gunakan alamat data dari menu informasi jam. Alamat Bluetooth panggilan dapat berbeda.',
+                  ),
+                  CupertinoTextField(
+                    controller: addressInput,
+                    placeholder: 'AA:BB:CC:DD:EE:FF',
+                    autocorrect: false,
+                  ),
+                  CupertinoButton(
+                    onPressed: busy
+                        ? null
+                        : () => openAddress(addressInput.text),
+                    child: const Text('Gunakan alamat'),
+                  ),
+                ],
               ),
+            ),
           ],
         ),
       ),

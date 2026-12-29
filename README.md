@@ -1,7 +1,11 @@
-# OhMyWatch (OMW)
+﻿# OhMyWatch (OMW)
 
-Android smartwatch companion built with Flutter. Select **Get Started ? Scan for watches**, then select the Bluetooth Low Energy device matching your watch. The connection screen reads battery level and firmware revision when the device exposes readable standard GATT characteristics. Leaving this screen disconnects the session.
+Aplikasi pendamping Android untuk OLIKE META S1 Lite. Dari **Get Started**, pindai dan pilih jam. OMW memakai [SDK FitCloudPro untuk Android](https://github.com/htangsmart/FitCloudPro-SDK-Android) untuk menghubungkan profil lokal dan menjalankan perintah langsung. Tutup koneksi aplikasi pendamping lain jika jam sedang dipakai.
 
-**Explore demo** opens the Cupertino dashboard with sample data. Its watch faces, app manager, health history, notifications, find-watch and firmware screens simulate watch operations.
+Pada binding pertama, aplikasi menjelaskan kemungkinan riwayat di jam terhapus ketika identitas pengguna berganti. Isi profil aktivitas lalu pilih **Binding dan hubungkan**. OMW menyimpan identitas lokal untuk koneksi berikutnya.
 
-Run locally with `flutter pub get` and `flutter run`. Check changes with `flutter analyze` and `flutter test`.
+Layar **Kontrol jam** menyediakan baterai, aktivitas hari ini, alarm harian, pengingat aktivitas dan minum, cari jam, serta pengukuran detak jantung dan SpO₂ pada perangkat yang mendukungnya. Data aktivitas hari ini mencakup langkah, jarak, dan kalori. Hasil sensor membutuhkan jam yang sedang dipakai dan sampel yang valid.
+
+**Riwayat Health Connect** adalah jalur terpisah untuk data yang sudah diekspor oleh FitCloudPro pada Android 14+. **Explore demo** membuka dashboard simulasi, termasuk galeri dial dan alur pembaruan firmware.
+
+Lihat [PRD](docs/prd.md) untuk konteks dan hasil pengujian. Jalankan `flutter pub get`, `flutter analyze`, `flutter test`, dan `flutter run` untuk pengembangan.

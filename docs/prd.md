@@ -2,13 +2,30 @@
 
 **Platform awal** Android · **Perangkat sasaran** OLIKE META S1 LITE · **Acuan implementasi** 29 Desember 2026, commit `7c426b5`.
 
+## Mode perangkat langsung di OMW
+
+Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get Started**, pindai iklan BLE atau masukkan alamat BLE dari informasi perangkat, lalu buka kontrol jam. Jam juga dapat memiliki alamat Bluetooth terpisah untuk panggilan. Binding pertama menggunakan identitas lokal OMW dan profil aktivitas. Binding ke identitas baru dapat menghapus riwayat lama. Setelah binding berhasil, OMW menyimpan alamat dan identitas untuk login berikutnya.
+
+| Kontrol pada OMW | Operasi di jam |
+|---|---|
+| Baterai | Meminta persentase baterai melalui protokol vendor. |
+| Aktivitas hari ini | Membaca total langkah, jarak dalam meter, dan energi dalam kilokalori dari ringkasan harian. |
+| Alarm | Membaca daftar, menambah alarm harian, dan mengubah status aktif alarm pilihan. Aplikasi mengambil daftar terkini sebelum menulis perubahan. |
+| Pengingat minum dan aktivitas | Membaca konfigurasi perangkat dan mengubah status aktif sambil mempertahankan jadwal. |
+| Cari jam | Mengirim perintah mulai dan berhenti dari OMW. |
+| Detak jantung dan SpO2 | Meminta pengukuran langsung dan menampilkan sampel valid bila sensor memberikan hasil. |
+
+Uji fisik dengan FitCloudPro dihentikan berhasil melakukan binding dari OMW, membaca baterai, total aktivitas, daftar alarm, konfigurasi pengingat, serta sampel detak jantung dan SpO2 dari jam. Pengingat minum berhasil diaktifkan kemudian dikembalikan ke posisi semula.
+
+Kode native ada di [WatchControls.kt](../android/app/src/main/kotlin/com/example/nadi/WatchControls.kt) dan layar kontrol ada di [direct_watch_screen.dart](../lib/features/device/direct_watch_screen.dart). **Riwayat Health Connect** adalah jalur opsional. Bagian status dan rencana awal di bawah mendokumentasikan revisi sebelumnya.
+
 ## Hasil uji lanjutan dan jalur sinkronisasi
 
 Pada uji lanjutan, OMW berhasil menyelesaikan koneksi dan penemuan layanan pada META S1 Lite setelah FitCloudPro ditutup sementara. Pada sesi tersebut baterai dan firmware standar belum terbaca. Hasil ini memperbarui catatan uji awal di bagian 3.
 
 Menu **Sinkronisasi jam** di halaman awal menggunakan Health Connect pada Android 14 ke atas. FitCloudPro menangani sinkronisasi dengan jam dan ekspor ke Health Connect. OMW membaca langkah, durasi tidur, dan rata-rata detak jantung sejak tengah malam waktu lokal untuk data dengan asal paket FitCloudPro. Pengguna memilih izin yang diberikan. Waktu pemeriksaan menunjukkan kapan OMW membaca Health Connect. Catatan kosong dan izin yang belum diberikan ditampilkan secara terpisah.
 
-Saat inventarisasi aplikasi di HP, halaman perangkat FitCloudPro menawarkan alarm, pengingat aktivitas, pengingat minum, dorong olahraga, dan laporan cuaca. Pada pengujian lanjutan, halaman perangkat mengonfirmasi **OLIKE META S1 LITE ? Tersambung**. Setelah izin ekspor FitCloudPro dan izin baca OMW aktif, permintaan Health Connect dari OMW berhasil. Ketiga kategori hari itu masih kosong setelah percobaan refresh. Transfer sampel nyata masih perlu diuji. Dukungan per fitur di META S1 Lite perlu dikonfirmasi setelah binding di FitCloudPro. Untuk menjalankan sinkronisasi vendor, gunakan identitas pengguna yang sebelumnya mengikat jam. Contoh SDK menyebut binding dengan identitas berbeda dapat menghapus data pengguna lama.
+Saat inventarisasi aplikasi di HP, halaman perangkat FitCloudPro menawarkan alarm, pengingat aktivitas, pengingat minum, dorong olahraga, dan laporan cuaca. Pada pengujian lanjutan, halaman perangkat mengonfirmasi **OLIKE META S1 LITE (Tersambung)**. Setelah izin ekspor FitCloudPro dan izin baca OMW aktif, permintaan Health Connect dari OMW berhasil. Ketiga kategori hari itu masih kosong setelah percobaan refresh. Transfer sampel nyata masih perlu diuji. Dukungan per fitur di META S1 Lite perlu dikonfirmasi setelah binding di FitCloudPro. Untuk menjalankan sinkronisasi vendor, gunakan identitas pengguna yang sebelumnya mengikat jam. Contoh SDK menyebut binding dengan identitas berbeda dapat menghapus data pengguna lama.
 
 ## 1. Tujuan produk
 

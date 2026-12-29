@@ -2,6 +2,9 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        maven("https://maven.topstepht.com/repository/maven-public/") {
+            content { includeGroupByRegex("com[.]topstep[.].*") }
+        }
     }
 }
 

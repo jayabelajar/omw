@@ -1,4 +1,7 @@
+import 'dart:ui' as ui;
+
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -30,9 +33,23 @@ class FacesScreen extends ConsumerStatefulWidget {
   ConsumerState<FacesScreen> createState() => _FacesScreenState();
 }
 
+enum _ClockPosition {
+  top('Top', Alignment.topCenter),
+  bottom('Bottom', Alignment.bottomCenter);
+
+  const _ClockPosition(this.label, this.alignment);
+  final String label;
+  final Alignment alignment;
+}
+
 class _FacesScreenState extends ConsumerState<FacesScreen> {
   WatchFaceCategory? _selectedCategory;
   String? _previewFaceId;
+
+  final GlobalKey _cropKey = GlobalKey();
+  Offset _panOffset = Offset.zero;
+  double _zoomScale = 1.0;
+  _ClockPosition _clockPosition = _ClockPosition.bottom;
 
   late final photos = [
     for (final name in wallpaperAssets)
@@ -54,6 +71,8 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
           galleryPhoto = photo;
           selected = -1;
           group = 2;
+          _panOffset = Offset.zero;
+          _zoomScale = 1.0;
           transferMessage = null;
         });
       }
@@ -100,11 +119,30 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
         if (mounted) setState(() => transferMessage = null);
         return;
       }
-      await WallpaperTransfer.send(chosen, slot, (progress) {
-        if (mounted && sending) setState(() => transferMessage = progress);
-      });
+      Uint8List? croppedBytes;
+      if (_panOffset != Offset.zero || _zoomScale != 1.0) {
+        final boundary =
+            _cropKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
+        if (boundary != null) {
+          final image = await boundary.toImage(pixelRatio: 3.0);
+          final byteData = await image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          croppedBytes = byteData?.buffer.asUint8List();
+        }
+      }
+      await WallpaperTransfer.send(
+        chosen,
+        slot,
+        (progress) {
+          if (mounted && sending) setState(() => transferMessage = progress);
+        },
+        imageBytes: croppedBytes,
+        position: _clockPosition.name,
+      );
       if (mounted) {
-        widget.onInstalled?.call(await chosen.read());
+        widget.onInstalled?.call(croppedBytes ?? await chosen.read());
         if (!mounted) return;
         setState(() => transferMessage = 'Wallpaper berhasil dikirim ke jam.');
       }
@@ -122,6 +160,215 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
         widget.onTransfer?.call(false);
       }
     }
+  }
+
+  double _startScale = 1.0;
+
+  Widget _buildLivePreview() {
+    const double height = 172;
+    final double width = height * aspect;
+    final photoWidget = chosen.bytes != null
+        ? Image.memory(chosen.bytes!, fit: BoxFit.cover)
+        : Image.asset(chosen.asset!, fit: BoxFit.cover);
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: const Color(0xFF3A414B), width: 3),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              RepaintBoundary(
+                key: _cropKey,
+                child: GestureDetector(
+                  onScaleStart: (_) => _startScale = _zoomScale,
+                  onScaleUpdate: (details) {
+                    if (sending) return;
+                    setState(() {
+                      _zoomScale = (_startScale * details.scale).clamp(1.0, 2.5);
+                      final maxPan = 60.0 * _zoomScale;
+                      _panOffset = Offset(
+                        (_panOffset.dx + details.focalPointDelta.dx)
+                            .clamp(-maxPan, maxPan),
+                        (_panOffset.dy + details.focalPointDelta.dy)
+                            .clamp(-maxPan, maxPan),
+                      );
+                    });
+                  },
+                  child: ClipRect(
+                    child: Transform(
+                      alignment: Alignment.center,
+                      transform: Matrix4.translationValues(
+                        _panOffset.dx,
+                        _panOffset.dy,
+                        0,
+                      )..scaleByDouble(_zoomScale, _zoomScale, 1.0, 1.0),
+                      child: SizedBox.expand(child: photoWidget),
+                    ),
+                  ),
+                ),
+              ),
+              IgnorePointer(
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        CupertinoColors.black.withValues(alpha: 0.18),
+                        CupertinoColors.transparent,
+                        CupertinoColors.black.withValues(alpha: 0.25),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedAlign(
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                alignment: _clockPosition.alignment,
+                child: GestureDetector(
+                  onVerticalDragEnd: (details) {
+                    if (sending) return;
+                    final vy = details.velocity.pixelsPerSecond.dy;
+                    setState(() {
+                      _clockPosition = vy < 0
+                          ? _ClockPosition.top
+                          : _ClockPosition.bottom;
+                    });
+                    HapticFeedback.lightImpact();
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: CupertinoColors.black.withValues(alpha: 0.38),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: CupertinoColors.white.withValues(alpha: 0.25),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '10:09',
+                          style: AppTextStyles.title(
+                            AppColors.textPrimary,
+                          ).copyWith(fontSize: 22, height: 1.05),
+                        ),
+                        Text(
+                          'TUE 29',
+                          style: AppTextStyles.caption(AppColors.lime).copyWith(
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPositionSelector() {
+    final hasCrop = _panOffset != Offset.zero || _zoomScale != 1.0;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final pos in _ClockPosition.values)
+                GestureDetector(
+                  onTap: sending
+                      ? null
+                      : () {
+                          HapticFeedback.lightImpact();
+                          setState(() => _clockPosition = pos);
+                        },
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _clockPosition == pos
+                          ? AppColors.lime
+                          : CupertinoColors.transparent,
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.pillRadius,
+                      ),
+                    ),
+                    child: Text(
+                      pos == _ClockPosition.top ? 'Jam Atas' : 'Jam Bawah',
+                      style: AppTextStyles.caption(
+                        _clockPosition == pos
+                            ? AppColors.bg
+                            : AppColors.textSecondary,
+                      ).copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (hasCrop) ...[
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: sending
+                ? null
+                : () {
+                    HapticFeedback.lightImpact();
+                    setState(() {
+                      _panOffset = Offset.zero;
+                      _zoomScale = 1.0;
+                    });
+                  },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+              decoration: BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+                border: Border.all(
+                  color: AppColors.coral.withValues(alpha: 0.5),
+                ),
+              ),
+              child: Text(
+                'Reset',
+                style: AppTextStyles.caption(AppColors.coral).copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
   @override
@@ -168,9 +415,11 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
                   AppCard(
                     child: Column(
                       children: [
-                        if (live)
-                          chosen.image(156, aspect: aspect)
-                        else
+                        if (live) ...[
+                          _buildLivePreview(),
+                          const SizedBox(height: 12),
+                          _buildPositionSelector(),
+                        ] else
                           WatchPreview(face: previewFace, size: 156),
                         const SizedBox(height: 14),
                         Text(
@@ -180,9 +429,11 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
                         const SizedBox(height: 4),
                         Text(
                           live
-                              ? (transferMessage ?? 'Wallpaper')
+                              ? (transferMessage ??
+                                    'Geser/zoom foto • Pilih posisi jam')
                               : '${previewFace.category.label} • ${previewFace.dialStyle.label} dial',
                           style: AppTextStyles.caption(),
+                          textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         Row(
@@ -301,6 +552,8 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
                           if (live) {
                             setState(() {
                               selected = photos.indexOf(images[index]);
+                              _panOffset = Offset.zero;
+                              _zoomScale = 1.0;
                               transferMessage = null;
                             });
                             return;
@@ -310,7 +563,11 @@ class _FacesScreenState extends ConsumerState<FacesScreen> {
                         child: Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppColors.card,
+                            gradient: const LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [AppColors.cardTop, AppColors.card],
+                            ),
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(
                               color: isSelected
@@ -368,13 +625,15 @@ class _SegmentLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-      child: Text(
-        label,
-        style: AppTextStyles.caption(
-          selected ? AppColors.bg : AppColors.textPrimary,
-        ).copyWith(fontWeight: FontWeight.w700),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          label,
+          style: AppTextStyles.caption(
+            selected ? AppColors.bg : AppColors.textPrimary,
+          ).copyWith(fontWeight: FontWeight.w700),
+          maxLines: 1,
+        ),
       ),
     );
   }

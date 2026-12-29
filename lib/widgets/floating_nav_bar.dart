@@ -1,6 +1,8 @@
+import 'dart:ui';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
-
+import '../core/theme.dart';
 import '../core/tokens.dart';
 
 class FloatingNavBar extends StatelessWidget {
@@ -8,19 +10,16 @@ class FloatingNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.items = _items,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  final List<({IconData icon, String label})> items;
-
   static const _items = [
-    (icon: CupertinoIcons.home, label: 'Home'),
+    (icon: CupertinoIcons.house_fill, label: 'Home'),
     (icon: CupertinoIcons.clock_fill, label: 'Faces'),
     (icon: CupertinoIcons.square_grid_2x2_fill, label: 'Apps'),
-    (icon: CupertinoIcons.gear_solid, label: 'Settings'),
+    (icon: CupertinoIcons.slider_horizontal_3, label: 'Settings'),
   ];
 
   @override
@@ -28,38 +27,58 @@ class FloatingNavBar extends StatelessWidget {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          0,
+          AppSpacing.screenPadding,
+          12,
+        ),
         child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.navBarBg,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 440),
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
-              border: Border.all(color: AppColors.border, width: 1),
-              boxShadow: [
-                BoxShadow(
-                  color: CupertinoColors.black.withValues(alpha: 0.45),
-                  blurRadius: 24,
-                  offset: const Offset(0, 10),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  _NavItem(
-                    icon: items[i].icon,
-                    label: items[i].label,
-                    selected: currentIndex == i,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      onTap(i);
-                    },
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 7,
                   ),
-                ],
-              ],
+                  decoration: BoxDecoration(
+                    color: AppColors.navBarBg,
+                    borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+                    border: Border.all(
+                      color: CupertinoColors.white.withValues(alpha: 0.1),
+                      width: 1,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: CupertinoColors.black.withValues(alpha: 0.5),
+                        blurRadius: 28,
+                        offset: const Offset(0, 12),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      for (var i = 0; i < _items.length; i++)
+                        Expanded(
+                          child: _NavItem(
+                            icon: _items[i].icon,
+                            label: _items[i].label,
+                            selected: currentIndex == i,
+                            onTap: () {
+                              HapticFeedback.lightImpact();
+                              onTap(i);
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -91,20 +110,40 @@ class _NavItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
-          width: 48,
-          height: 48,
+          height: 46,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
           decoration: BoxDecoration(
-            shape: BoxShape.circle,
+            borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
             color: selected
                 ? AppColors.textPrimary
                 : AppColors.cardTop.withValues(alpha: 0.0),
           ),
-          child: Icon(
-            icon,
-            size: 20,
-            color: selected ? AppColors.bg : AppColors.textSecondary,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 20,
+                color: selected ? AppColors.bg : AppColors.textSecondary,
+              ),
+              if (selected) ...[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    style: AppTextStyles.caption(AppColors.bg).copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

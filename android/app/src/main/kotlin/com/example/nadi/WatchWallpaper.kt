@@ -75,7 +75,7 @@ class WatchWallpaper(private val app: Application, private val connector: FcConn
         }
     }
 
-    private fun prepare(info: FcDialPushInfo, photo: ByteArray, gui: Boolean, platform: String, folder: File): File {
+    private fun prepare(info: FcDialPushInfo, photo: ByteArray, gui: Boolean, platform: String, folder: File, positionName: String?): File {
         val shape = requireNotNull(info.shape)
         val version = URLEncoder.encode(info.toolVersion, "UTF-8")
         val endpoint = if (gui) "customgui" else "custom"
@@ -100,7 +100,11 @@ class WatchWallpaper(private val app: Application, private val connector: FcConn
         checkNotNull(style) { "Gaya jam tidak dapat dibaca." }
         val image = requireNotNull(BitmapFactory.decodeByteArray(photo, 0, photo.size)) { "Gambar tidak terbaca." }
         val scale = DialDrawer.ScaleType.CENTER_CROP
-        val position = DialDrawer.Position.BOTTOM
+        val position = if (positionName.equals("top", ignoreCase = true)) {
+            DialDrawer.Position.TOP
+        } else {
+            DialDrawer.Position.BOTTOM
+        }
         val background = requireNotNull(DialDrawer.createDialBackground(image, shape, scale))
         val preview = DialDrawer.createDialPreview(image, style, shape, scale, position,
             if (gui) shape.width * 2 else DialDrawer.STYLE_BASE_ON_WIDTH, shape.width, shape.height)
@@ -111,7 +115,7 @@ class WatchWallpaper(private val app: Application, private val connector: FcConn
         }.execute()
     }
 
-    fun install(photo: ByteArray, index: Int): Single<Boolean> {
+    fun install(photo: ByteArray, index: Int, positionName: String? = null): Single<Boolean> {
         require(photo.isNotEmpty() && photo.size <= 16 * 1024 * 1024)
         progress = "Membaca konfigurasi jam"
         val device = connector.configFeature().getDeviceInfo()
@@ -129,7 +133,7 @@ class WatchWallpaper(private val app: Application, private val connector: FcConn
             val lastPreview = previewFile()
             Single.fromCallable {
                 progress = "Menyiapkan template dan gambar"
-                prepare(info, photo, gui, platform, folder)
+                prepare(info, photo, gui, platform, folder, positionName)
             }.subscribeOn(Schedulers.io()).flatMap { file ->
                 check(slot == null || slot.spaceSize <= 0 || file.length() < slot.spaceSize * 1024L) { "Ukuran wallpaper melebihi kapasitas slot." }
                 val manager = connector.newDfuManager(true)

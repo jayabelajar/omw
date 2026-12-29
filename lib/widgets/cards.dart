@@ -47,8 +47,9 @@ class AppCard extends StatelessWidget {
         children: [
           if (title != null || icon != null || showArrow || trailing != null)
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 14),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   if (icon != null) ...[
                     Container(
@@ -56,7 +57,7 @@ class AppCard extends StatelessWidget {
                       height: AppSpacing.iconButtonSize,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: AppColors.bg.withValues(alpha: 0.45),
+                        color: AppColors.bg.withValues(alpha: 0.5),
                         border: Border.all(color: AppColors.border),
                       ),
                       child: Icon(
@@ -128,6 +129,7 @@ class SquareCard extends StatelessWidget {
     required this.value,
     required this.caption,
     this.iconColor = AppColors.textPrimary,
+    this.iconBgColor,
     this.accentBorder,
     this.trailing,
     this.onTap,
@@ -138,6 +140,7 @@ class SquareCard extends StatelessWidget {
   final String value;
   final String caption;
   final Color iconColor;
+  final Color? iconBgColor;
   final Color? accentBorder;
   final Widget? trailing;
   final VoidCallback? onTap;
@@ -145,7 +148,7 @@ class SquareCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      constraints: const BoxConstraints(minHeight: 146),
+      constraints: const BoxConstraints(minHeight: 142),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
@@ -183,7 +186,7 @@ class SquareCard extends StatelessWidget {
                     height: AppSpacing.iconButtonSize,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: AppColors.bg.withValues(alpha: 0.45),
+                      color: iconBgColor ?? AppColors.bg.withValues(alpha: 0.5),
                       border: Border.all(color: AppColors.border),
                     ),
                     child: Icon(
@@ -194,7 +197,7 @@ class SquareCard extends StatelessWidget {
                   ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -204,7 +207,7 @@ class SquareCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 3),
               Text(
                 caption,
                 style: AppTextStyles.caption(),

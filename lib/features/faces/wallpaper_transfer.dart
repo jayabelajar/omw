@@ -63,8 +63,10 @@ class WallpaperTransfer {
   static Future<void> send(
     WallpaperPhoto photo,
     int slot,
-    ValueChanged<String> onProgress,
-  ) async {
+    ValueChanged<String> onProgress, {
+    Uint8List? imageBytes,
+    String position = 'bottom',
+  }) async {
     var fetching = false;
     final timer = Timer.periodic(const Duration(seconds: 1), (_) async {
       if (fetching) return;
@@ -80,8 +82,9 @@ class WallpaperTransfer {
     });
     try {
       await channel.invokeMethod('wallpaperInstall', {
-        'image': await photo.read(),
+        'image': imageBytes ?? await photo.read(),
         'slot': slot,
+        'position': position,
       });
     } finally {
       timer.cancel();

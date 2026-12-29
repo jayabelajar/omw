@@ -86,10 +86,14 @@ class NotificationsScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
                   CupertinoListSection.insetGrouped(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
                     backgroundColor: AppColors.bg,
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                       border: Border.all(color: AppColors.border),
                     ),
                     children: [
@@ -124,11 +128,17 @@ class NotificationsScreen extends ConsumerWidget {
                       child: Column(
                         children: [
                           CupertinoListSection.insetGrouped(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.screenPadding,
+                              vertical: 6,
+                            ),
                             header: Text('APPS', style: AppTextStyles.caption()),
                             backgroundColor: AppColors.bg,
                             decoration: BoxDecoration(
                               color: AppColors.card,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.cardRadius,
+                              ),
                               border: Border.all(color: AppColors.border),
                             ),
                             children: [
@@ -167,6 +177,10 @@ class NotificationsScreen extends ConsumerWidget {
                             ],
                           ),
                           CupertinoListSection.insetGrouped(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.screenPadding,
+                              vertical: 6,
+                            ),
                             header: Text(
                               'HAPTICS & SCHEDULE',
                               style: AppTextStyles.caption(),
@@ -174,7 +188,9 @@ class NotificationsScreen extends ConsumerWidget {
                             backgroundColor: AppColors.bg,
                             decoration: BoxDecoration(
                               color: AppColors.card,
-                              borderRadius: BorderRadius.circular(20),
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.cardRadius,
+                              ),
                               border: Border.all(color: AppColors.border),
                             ),
                             children: [

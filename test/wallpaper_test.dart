@@ -20,12 +20,13 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
         calls.add(call.method);
-        if (call.method == 'wallpaperOptions')
+        if (call.method == 'wallpaperOptions') {
           return {
             'width': 240,
             'height': 296,
             'slots': [0],
           };
+        }
         if (call.method == 'wallpaperInstall') {
           final args = call.arguments as Map;
           expect(args['slot'], 0);

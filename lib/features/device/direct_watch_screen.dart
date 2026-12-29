@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
 import '../../core/tokens.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/floating_nav_bar.dart';
 import '../home/home_screen.dart';
 import '../faces/faces_screen.dart';
@@ -261,33 +262,103 @@ class _DirectWatchScreenState extends State<DirectWatchScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
               children: [
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const _OmwAvatar(),
-                    Text('OhMyWatch', style: AppTextStyles.cardTitle()),
-                    CupertinoButton(
-                      padding: EdgeInsets.zero,
-                      onPressed: busy ? null : () => context.go('/pairing'),
-                      child: const Icon(
-                        CupertinoIcons.bluetooth,
-                        semanticLabel: 'Pilih perangkat',
+                    const AppLogo(size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'OhMyWatch',
+                            style: AppTextStyles.cardTitle(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            widget.name,
+                            style: AppTextStyles.caption(AppColors.lime),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
                       ),
+                    ),
+                    const SizedBox(width: 8),
+                    CircleIconButton(
+                      icon: CupertinoIcons.bluetooth,
+                      semanticLabel: 'Pilih perangkat',
+                      onPressed: busy ? null : () => context.go('/pairing'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
-                if (!connected)
-                  Text('Hubungkan ke OMW', style: AppTextStyles.hero()),
-                if (busy && !connected) const Text('Menghubungkan ke jam...'),
-                if (connected && tab != 0)
-                  Text(
-                    {4: 'Aktivitas', 5: 'Alarm', 6: 'Pengaturan'}[tab] ??
-                        'OhMyWatch',
-                    style: AppTextStyles.hero(),
+                const SizedBox(height: 16),
+                if (!connected) ...[
+                  AppCard(
+                    icon: CupertinoIcons.bluetooth,
+                    title: widget.name,
+                    subtitle: busy
+                        ? 'Menghubungkan ke jam...'
+                        : 'Koneksi terputus',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (busy)
+                          const Row(
+                            children: [
+                              CupertinoActivityIndicator(color: AppColors.lime),
+                              SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Menyiapkan koneksi Bluetooth & sinkronisasi awal...',
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          if (message != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                message!,
+                                style: AppTextStyles.body(AppColors.coral),
+                              ),
+                            ),
+                          PrimaryButton(
+                            label: 'Pilih Perangkat Lain',
+                            icon: CupertinoIcons.arrow_left_right,
+                            onPressed: () => context.go('/pairing'),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                if (message != null)
-                  Text(message!, style: AppTextStyles.body()),
-                if (busy) const CupertinoActivityIndicator(),
+                ] else ...[
+                  if (tab != 0)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(
+                        {4: 'Aktivitas', 5: 'Alarm', 6: 'Pengaturan'}[tab] ??
+                            'OhMyWatch',
+                        style: AppTextStyles.hero(),
+                      ),
+                    ),
+                  if (message != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Text(message!, style: AppTextStyles.body()),
+                    ),
+                  if (busy)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 10),
+                      child: Center(
+                        child: CupertinoActivityIndicator(
+                          color: AppColors.lime,
+                        ),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 8),
                 if (!busy && !connected && !saved) ...[
                   const Text(
@@ -565,20 +636,5 @@ class _DirectWatchScreenState extends State<DirectWatchScreen> {
           ),
       ],
     ),
-  );
-}
-
-class _OmwAvatar extends StatelessWidget {
-  const _OmwAvatar();
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 44,
-    height: 44,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(
-      shape: BoxShape.circle,
-      gradient: LinearGradient(colors: [AppColors.lime, AppColors.blue]),
-    ),
-    child: Text('OMW', style: AppTextStyles.caption(AppColors.bg)),
   );
 }

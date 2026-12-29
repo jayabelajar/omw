@@ -47,10 +47,14 @@ class PermissionsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   CupertinoListSection.insetGrouped(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
                     backgroundColor: AppColors.bg,
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                       border: Border.all(color: AppColors.border),
                     ),
                     children: [

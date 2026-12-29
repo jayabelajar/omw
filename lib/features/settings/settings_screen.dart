@@ -81,7 +81,17 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 if (deviceActions != null) ...[
                   CupertinoListSection.insetGrouped(
-                    header: const Text('DEVICE'),
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
+                    header: Text('DEVICE', style: AppTextStyles.caption()),
+                    backgroundColor: AppColors.bg,
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                      border: Border.all(color: AppColors.border),
+                    ),
                     children: [
                       for (final item in deviceActions!.entries)
                         CupertinoListTile(
@@ -93,6 +103,10 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                 ] else ...[
                   CupertinoListSection.insetGrouped(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
                     header: Text(
                       'DISPLAY & BRIGHTNESS',
                       style: AppTextStyles.caption(),
@@ -100,7 +114,7 @@ class SettingsScreen extends ConsumerWidget {
                     backgroundColor: AppColors.bg,
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                       border: Border.all(color: AppColors.border),
                     ),
                     children: [
@@ -140,11 +154,15 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   CupertinoListSection.insetGrouped(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
                     header: Text('PREFERENCES', style: AppTextStyles.caption()),
                     backgroundColor: AppColors.bg,
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                       border: Border.all(color: AppColors.border),
                     ),
                     children: [
@@ -209,11 +227,15 @@ class SettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   CupertinoListSection.insetGrouped(
+                    margin: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.screenPadding,
+                      vertical: 6,
+                    ),
                     header: Text('ABOUT', style: AppTextStyles.caption()),
                     backgroundColor: AppColors.bg,
                     decoration: BoxDecoration(
                       color: AppColors.card,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
                       border: Border.all(color: AppColors.border),
                     ),
                     children: [

@@ -1,5 +1,5 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
@@ -21,7 +21,7 @@ class HealthScreen extends ConsumerWidget {
         bottom: false,
         child: Column(
           children: [
-            const PageHeader(title: 'Heart Rate & Health'),
+            const PageHeader(title: 'Heart Rate'),
             Expanded(
               child: ListView(
                 physics: const BouncingScrollPhysics(
@@ -34,130 +34,146 @@ class HealthScreen extends ConsumerWidget {
                   32,
                 ),
                 children: [
-                  AppCard(
-                    icon: CupertinoIcons.heart_fill,
-                    title: '${health.heartRateBpm} bpm',
-                    subtitle: 'Avg 14d Resting • ${health.avgRestingBpm} bpm',
-                    child: SizedBox(
-                      height: 180,
-                      child: BarChart(
-                        BarChartData(
-                          minY: 40,
-                          maxY: 100,
-                          gridData: FlGridData(
-                            show: true,
-                            drawVerticalLine: false,
-                            horizontalInterval: 20,
-                            getDrawingHorizontalLine: (_) => FlLine(
-                              color: AppColors.border,
-                              strokeWidth: 1,
-                              dashArray: const [4, 4],
-                            ),
-                          ),
-                          titlesData: FlTitlesData(
-                            topTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                            rightTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                            bottomTitles: const AxisTitles(
-                              sideTitles: SideTitles(showTitles: false),
-                            ),
-                            leftTitles: AxisTitles(
-                              sideTitles: SideTitles(
-                                showTitles: true,
-                                reservedSize: 30,
-                                interval: 20,
-                                getTitlesWidget: (v, _) => Text(
-                                  '${v.toInt()}',
-                                  style: AppTextStyles.caption(),
-                                ),
-                              ),
-                            ),
-                          ),
-                          borderData: FlBorderData(show: false),
-                          barGroups: [
-                            for (var i = 0; i < health.heartRate14Days.length; i++)
-                              BarChartGroupData(
-                                x: i,
-                                barRods: [
-                                  BarChartRodData(
-                                    toY: health.heartRate14Days[i].toDouble(),
-                                    width: 10,
-                                    borderRadius: BorderRadius.circular(6),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [
-                                        AppColors.coral,
-                                        AppColors.coral.withValues(alpha: 0.35),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.cardGap),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Expanded(
-                        child: SquareCard(
-                          title: 'Steps',
-                          icon: CupertinoIcons.flame_fill,
-                          iconColor: AppColors.lime,
-                          value: '${health.steps}',
-                          caption: 'Goal 10,000 today',
-                        ),
+                      Text(
+                        '${health.heartRateBpm}',
+                        style: AppTextStyles.hero(),
                       ),
-                      const SizedBox(width: AppSpacing.cardGap),
-                      Expanded(
-                        child: SquareCard(
-                          title: 'Calories',
-                          icon: CupertinoIcons.bolt_fill,
-                          iconColor: AppColors.yellow,
-                          value: '${health.calories} kcal',
-                          caption: 'Active energy',
-                        ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'bpm',
+                        style: AppTextStyles.body(AppColors.textSecondary),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.cardGap),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: SquareCard(
-                          title: 'Sleep',
-                          icon: CupertinoIcons.moon_stars_fill,
-                          iconColor: AppColors.blue,
-                          value: health.sleepDuration,
-                          caption: 'Restorative duration',
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.cardGap),
-                      Expanded(
-                        child: SquareCard(
-                          title: 'Blood Oxygen',
-                          icon: CupertinoIcons.drop_fill,
-                          iconColor: AppColors.coral,
-                          value: '${health.bloodOxygen}%',
-                          caption: 'Pulse range ${health.pulseRange}',
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 2),
+                  Text(
+                    'Avg 14d Resting • ${health.avgRestingBpm} bpm',
+                    style: AppTextStyles.caption(),
                   ),
                   const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: AppColors.card,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AppColors.border),
+                  SizedBox(
+                    height: 185,
+                    child: BarChart(
+                      BarChartData(
+                        minY: 40,
+                        maxY: 100,
+                        gridData: FlGridData(
+                          show: true,
+                          drawVerticalLine: false,
+                          horizontalInterval: 20,
+                          getDrawingHorizontalLine: (_) => FlLine(
+                            color: AppColors.border,
+                            strokeWidth: 1,
+                            dashArray: const [4, 4],
+                          ),
+                        ),
+                        titlesData: FlTitlesData(
+                          topTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          bottomTitles: const AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 30,
+                              interval: 20,
+                              getTitlesWidget: (v, _) => Text(
+                                '${v.toInt()}',
+                                style: AppTextStyles.caption(),
+                              ),
+                            ),
+                          ),
+                        ),
+                        borderData: FlBorderData(show: false),
+                        barGroups: [
+                          for (var i = 0; i < health.heartRate14Days.length; i++)
+                            BarChartGroupData(
+                              x: i,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: health.heartRate14Days[i].toDouble(),
+                                  width: 11,
+                                  borderRadius: BorderRadius.circular(6),
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      AppColors.coral,
+                                      AppColors.coral.withValues(alpha: 0.3),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
                     ),
+                  ),
+                  const SizedBox(height: 18),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SquareCard(
+                            title: 'Steps',
+                            icon: CupertinoIcons.flame_fill,
+                            iconColor: AppColors.lime,
+                            value: '${health.steps}',
+                            caption: 'Goal 10,000 today',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.cardGap),
+                        Expanded(
+                          child: SquareCard(
+                            title: 'Calories',
+                            icon: CupertinoIcons.bolt_fill,
+                            iconColor: AppColors.yellow,
+                            value: '${health.calories} kcal',
+                            caption: 'Active energy burned',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.cardGap),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SquareCard(
+                            title: 'Sleep',
+                            icon: CupertinoIcons.moon_stars_fill,
+                            iconColor: AppColors.blue,
+                            value: health.sleepDuration,
+                            caption: 'Restorative duration',
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.cardGap),
+                        Expanded(
+                          child: SquareCard(
+                            title: 'Blood Oxygen',
+                            icon: CupertinoIcons.drop_fill,
+                            iconColor: AppColors.coral,
+                            value: '${health.bloodOxygen}%',
+                            caption: 'Range ${health.pulseRange}',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  AppCard(
                     child: Row(
                       children: [
                         const Icon(

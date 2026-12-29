@@ -6,14 +6,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../core/tokens.dart';
 import '../../data/mock_watch_service.dart';
-import '../faces/wallpaper_transfer.dart';
+import '../../widgets/app_logo.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/cards.dart';
 import '../../widgets/feedback.dart';
 import '../../widgets/indicators.dart';
 import '../../widgets/watch_preview.dart';
 
-typedef LiveHome = ({
+typedef LiveHomeDevice = ({
   String name,
   Uint8List? wallpaper,
   int? battery,
@@ -22,9 +22,9 @@ typedef LiveHome = ({
   String synced,
   bool finding,
   Future<void> Function() refresh,
-  VoidCallback find,
+  void Function() find,
   VoidCallback selectDevice,
-  ValueChanged<int> faces,
+  void Function(int index) faces,
   VoidCallback alarms,
   VoidCallback health,
   VoidCallback settings,
@@ -32,7 +32,8 @@ typedef LiveHome = ({
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key, this.device});
-  final LiveHome? device;
+
+  final LiveHomeDevice? device;
 
   void _showDebugSheet(BuildContext context, WidgetRef ref) {
     HapticFeedback.mediumImpact();
@@ -51,9 +52,7 @@ class HomeScreen extends ConsumerWidget {
               notifier.debugToggleDisconnected();
             },
             child: Text(
-              state.isConnected
-                  ? 'Simulate Disconnected'
-                  : 'Restore Connection',
+              state.isConnected ? 'Simulate Disconnected' : 'Restore Connection',
             ),
           ),
           CupertinoActionSheetAction(
@@ -108,7 +107,16 @@ class HomeScreen extends ConsumerWidget {
     final watch = ref.watch(watchControllerProvider);
     final notifier = ref.read(watchControllerProvider.notifier);
     final live = device;
-    final disabled = live == null && !watch.isConnected;
+    final isConnected = live != null ? true : watch.isConnected;
+    final disabled = !isConnected;
+    final batteryPercent = live?.battery ?? watch.batteryPercent;
+    final deviceName = live?.name ?? watch.deviceName;
+    final syncedText = live?.synced ?? watch.lastSyncedText;
+    final finding = live?.finding ?? watch.playingSound;
+    final heartRateText = live != null
+        ? '${live.heart ?? '--'} bpm'
+        : '${watch.health.heartRateBpm} bpm';
+    final stepsText = '${live?.steps ?? watch.health.steps}';
 
     return CupertinoPageScaffold(
       backgroundColor: AppColors.bg,
@@ -118,7 +126,7 @@ class HomeScreen extends ConsumerWidget {
         ),
         slivers: [
           CupertinoSliverRefreshControl(
-            onRefresh: live?.refresh ?? notifier.syncNow,
+            onRefresh: live != null ? live.refresh : () => notifier.syncNow(),
           ),
           SliverSafeArea(
             bottom: false,
@@ -127,58 +135,51 @@ class HomeScreen extends ConsumerWidget {
                 AppSpacing.screenPadding,
                 8,
                 AppSpacing.screenPadding,
-                110,
+                114,
               ),
               sliver: SliverList.list(
                 children: [
-                  // 1. Avatar (left, long-press for debug) + Notification bell (right)
+                  // 1. Logo (left, long-press for debug) + Responsive Title + Bell (right)
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Semantics(
-                        label: 'User profile, long press for debug menu',
+                        label: 'Orbit Watch logo, long press for debug menu',
                         child: GestureDetector(
                           onTap: live?.selectDevice,
-                          onLongPress: live == null
-                              ? () => _showDebugSheet(context, ref)
-                              : null,
-                          child: Container(
-                            width: AppSpacing.iconButtonSize,
-                            height: AppSpacing.iconButtonSize,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                colors: [AppColors.lime, AppColors.blue],
-                              ),
-                              border: Border.all(
-                                color: AppColors.textPrimary.withValues(
-                                  alpha: 0.2,
-                                ),
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'OMW',
-                                style: AppTextStyles.body(AppColors.bg)
-                                    .copyWith(fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ),
+                          onLongPress: () => _showDebugSheet(context, ref),
+                          child: const AppLogo(size: 44),
                         ),
                       ),
-                      Flexible(
-                        child: Text(
-                          live == null ? 'OMW Demo' : 'OhMyWatch',
-                          style: AppTextStyles.cardTitle(),
-                          textAlign: TextAlign.center,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              live != null ? 'OhMyWatch' : 'Orbit Watch',
+                              style: AppTextStyles.cardTitle(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              isConnected ? 'Companion' : 'Disconnected',
+                              style: AppTextStyles.caption(
+                                isConnected ? AppColors.lime : AppColors.coral,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       CircleIconButton(
                         icon: CupertinoIcons.bell_fill,
                         semanticLabel: 'Notifications',
-                        onPressed:
-                            live?.settings ??
-                            () => context.push('/notifications'),
+                        onPressed: live != null
+                            ? live.alarms
+                            : () => context.push('/notifications'),
                       ),
                     ],
                   ),
@@ -194,29 +195,26 @@ class HomeScreen extends ConsumerWidget {
                       onReconnect: notifier.reconnect,
                     ),
 
-                  // 2. Hero card: BatteryRing around WatchPreview
+                  // 2. Hero card: BatteryRing around WatchPreview / live wallpaper
                   AppCard(
                     child: Row(
                       children: [
                         BatteryRing(
-                          percent: live == null
-                              ? watch.batteryPercent
-                              : live.battery ?? 0,
-                          size: 122,
+                          percent: batteryPercent,
+                          size: 120,
                           strokeWidth: 7,
                           child: live?.wallpaper != null
                               ? ClipOval(
                                   child: Image.memory(
                                     live!.wallpaper!,
-                                    width: 92,
-                                    height: 92,
+                                    width: 88,
+                                    height: 88,
                                     fit: BoxFit.cover,
                                   ),
                                 )
                               : WatchPreview(
-                                  centerLabel: live == null ? null : 'OMW',
                                   face: watch.activeFace,
-                                  size: 92,
+                                  size: 88,
                                   showComplications: false,
                                 ),
                         ),
@@ -226,7 +224,7 @@ class HomeScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                live?.name ?? watch.deviceName,
+                                deviceName,
                                 style: AppTextStyles.title(),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -239,7 +237,7 @@ class HomeScreen extends ConsumerWidget {
                                     height: 8,
                                     decoration: BoxDecoration(
                                       shape: BoxShape.circle,
-                                      color: (live != null || watch.isConnected)
+                                      color: isConnected
                                           ? AppColors.green
                                           : AppColors.coral,
                                     ),
@@ -247,15 +245,11 @@ class HomeScreen extends ConsumerWidget {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      live != null
-                                          ? (live.battery == null
-                                                ? 'Connected'
-                                                : 'Connected \u2022 ${live.battery}%')
-                                          : watch.isConnected
-                                          ? 'Connected • ${watch.batteryPercent}%'
+                                      isConnected
+                                          ? 'Connected • $batteryPercent%'
                                           : 'Disconnected',
                                       style: AppTextStyles.body(
-                                        watch.isConnected
+                                        isConnected
                                             ? AppColors.green
                                             : AppColors.coral,
                                       ),
@@ -267,7 +261,7 @@ class HomeScreen extends ConsumerWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                live?.synced ?? watch.lastSyncedText,
+                                syncedText,
                                 style: AppTextStyles.caption(),
                               ),
                             ],
@@ -283,52 +277,55 @@ class HomeScreen extends ConsumerWidget {
                     ignoring: disabled,
                     child: Opacity(
                       opacity: disabled ? 0.5 : 1.0,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: SquareCard(
-                              title: 'Find Watch',
-                              icon: CupertinoIcons.location_fill,
-                              iconColor: watch.playingSound
-                                  ? AppColors.lime
-                                  : AppColors.textPrimary,
-                              value: live != null
-                                  ? (live.finding ? 'Ringing' : 'Ready')
-                                  : watch.playingSound
-                                  ? 'Ringing'
-                                  : '${watch.distanceMeters} m away',
-                              caption: 'Tap to locate',
-                              onTap: live?.find ?? () => context.push('/find'),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: SquareCard(
+                                title: 'Find Watch',
+                                icon: CupertinoIcons.location_fill,
+                                iconColor: finding
+                                    ? AppColors.bg
+                                    : AppColors.textPrimary,
+                                iconBgColor: finding ? AppColors.lime : null,
+                                value: finding
+                                    ? 'Ringing'
+                                    : '${watch.distanceMeters} m',
+                                caption: live != null
+                                    ? (finding ? 'Tap to stop' : 'Tap to ring')
+                                    : 'Last known nearby • Tap to locate',
+                                onTap: live != null
+                                    ? live.find
+                                    : () => context.push('/find'),
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: AppSpacing.cardGap),
-                          Expanded(
-                            child: live != null
-                                ? SquareCard(
-                                    title: 'Alarm',
-                                    icon: CupertinoIcons.alarm,
-                                    value: 'Watch alarms',
-                                    caption: 'Tap to manage',
-                                    onTap: live.alarms,
-                                  )
-                                : SquareCard(
-                                    title: 'Silent Mode',
-                                    icon: CupertinoIcons.bell_slash_fill,
-                                    value: watch.silentMode ? 'On' : 'Off',
-                                    caption: watch.silentMode
-                                        ? 'Haptics muted'
-                                        : 'Alerts active',
-                                    trailing: CupertinoSwitch(
-                                      value: watch.silentMode,
-                                      activeTrackColor: AppColors.lime,
-                                      onChanged: (v) {
-                                        HapticFeedback.lightImpact();
-                                        notifier.toggleSilentMode(v);
-                                      },
-                                    ),
-                                  ),
-                          ),
-                        ],
+                            const SizedBox(width: AppSpacing.cardGap),
+                            Expanded(
+                              child: SquareCard(
+                                title: 'Silent Mode',
+                                icon: watch.silentMode
+                                    ? CupertinoIcons.bell_slash_fill
+                                    : CupertinoIcons.bell_fill,
+                                iconColor: watch.silentMode
+                                    ? AppColors.bg
+                                    : AppColors.textPrimary,
+                                iconBgColor: watch.silentMode
+                                    ? AppColors.lime
+                                    : null,
+                                accentBorder: watch.silentMode
+                                    ? AppColors.lime.withValues(alpha: 0.45)
+                                    : null,
+                                value: watch.silentMode ? 'On' : 'Off',
+                                caption: watch.silentMode
+                                    ? 'Haptics muted • Tap to unmute'
+                                    : 'Alerts active • Tap to mute',
+                                onTap: () =>
+                                    notifier.toggleSilentMode(!watch.silentMode),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -342,13 +339,11 @@ class HomeScreen extends ConsumerWidget {
                       child: AppCard(
                         icon: CupertinoIcons.clock_fill,
                         title: 'Watch Faces',
-                        subtitle: live == null
-                            ? 'Active: ${watch.activeFace.name}'
-                            : 'Wallpaper & photos',
+                        subtitle: 'Active: ${watch.activeFace.name}',
                         showArrow: true,
-                        onTap: live == null
-                            ? () => context.go('/faces')
-                            : () => live.faces(0),
+                        onTap: live != null
+                            ? () => live.faces(0)
+                            : () => context.go('/faces'),
                         child: SizedBox(
                           height: 76,
                           child: ListView.separated(
@@ -359,8 +354,7 @@ class HomeScreen extends ConsumerWidget {
                                 const SizedBox(width: 12),
                             itemBuilder: (context, index) {
                               final face = watch.faces[index];
-                              final active =
-                                  live == null && face.id == watch.activeFaceId;
+                              final active = face.id == watch.activeFaceId;
                               return GestureDetector(
                                 onTap: () {
                                   HapticFeedback.lightImpact();
@@ -370,10 +364,14 @@ class HomeScreen extends ConsumerWidget {
                                     notifier.selectWatchFace(face.id);
                                   }
                                 },
-                                child: Container(
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 200),
                                   padding: const EdgeInsets.all(3),
                                   decoration: BoxDecoration(
                                     shape: BoxShape.circle,
+                                    color: active
+                                        ? AppColors.lime.withValues(alpha: 0.16)
+                                        : null,
                                     border: Border.all(
                                       color: active
                                           ? AppColors.lime
@@ -381,20 +379,11 @@ class HomeScreen extends ConsumerWidget {
                                       width: active ? 2 : 1,
                                     ),
                                   ),
-                                  child: live != null
-                                      ? ClipOval(
-                                          child: Image.asset(
-                                            'assets/anime/${wallpaperAssets[index]}.png',
-                                            width: 62,
-                                            height: 62,
-                                            fit: BoxFit.cover,
-                                          ),
-                                        )
-                                      : WatchPreview(
-                                          face: face,
-                                          size: 62,
-                                          showComplications: false,
-                                        ),
+                                  child: WatchPreview(
+                                    face: face,
+                                    size: 62,
+                                    showComplications: false,
+                                  ),
                                 ),
                               );
                             },
@@ -409,52 +398,47 @@ class HomeScreen extends ConsumerWidget {
                   AppCard(
                     icon: CupertinoIcons.gauge,
                     title: 'Device Status',
-                    subtitle: live != null
-                        ? live.name
-                        : '${watch.storage.usedGb.toStringAsFixed(0)} of ${watch.storage.totalGb.toStringAsFixed(0)} GB used',
+                    subtitle:
+                        '${watch.storage.usedGb.toStringAsFixed(0)} of ${watch.storage.totalGb.toStringAsFixed(0)} GB used',
                     showArrow: true,
-                    onTap: live?.settings ?? () => context.push('/device'),
+                    onTap: live != null
+                        ? live.settings
+                        : () => context.push('/device'),
                     child: Row(
                       children: [
                         Expanded(
                           child: MiniStatBar(
                             label: 'Battery',
-                            progress:
-                                (live == null
-                                    ? watch.batteryPercent
-                                    : live.battery ?? 0) /
-                                100,
-                            color: watch.isLowBattery
+                            progress: batteryPercent / 100,
+                            color: batteryPercent < 20
                                 ? AppColors.coral
                                 : AppColors.lime,
                           ),
                         ),
-                        if (live == null) ...[
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: MiniStatBar(
-                              label: 'Storage',
-                              progress: watch.storage.usedRatio,
-                              color: AppColors.blue,
-                            ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: MiniStatBar(
+                            label: 'Storage',
+                            progress: watch.storage.usedRatio,
+                            color: AppColors.blue,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: MiniStatBar(
-                              label: 'Memory',
-                              progress: watch.memoryPercent,
-                              color: AppColors.green,
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: MiniStatBar(
+                            label: 'Memory',
+                            progress: watch.memoryPercent,
+                            color: AppColors.green,
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: MiniStatBar(
-                              label: 'Signal',
-                              progress: watch.signalPercent,
-                              color: AppColors.yellow,
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: MiniStatBar(
+                            label: 'Signal',
+                            progress: watch.signalPercent,
+                            color: AppColors.yellow,
                           ),
-                        ],
+                        ),
                       ],
                     ),
                   ),
@@ -464,28 +448,21 @@ class HomeScreen extends ConsumerWidget {
                   AppCard(
                     icon: CupertinoIcons.heart_fill,
                     title: 'Health Today',
-                    subtitle: live == null
-                        ? 'Synced from Demo Watch sensors'
-                        : live.synced,
+                    subtitle: 'Synced from $deviceName sensors',
                     showArrow: true,
-                    onTap: live?.health ?? () => context.push('/health'),
+                    onTap: live != null
+                        ? live.health
+                        : () => context.push('/health'),
                     child: Row(
                       children: [
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'Heart Rate',
-                                style: AppTextStyles.caption(),
-                              ),
+                              Text('Heart Rate', style: AppTextStyles.caption()),
                               const SizedBox(height: 2),
                               Text(
-                                live == null
-                                    ? '${watch.health.heartRateBpm} bpm'
-                                    : live.heart == null
-                                    ? '-'
-                                    : '${live.heart} bpm',
+                                heartRateText,
                                 style: AppTextStyles.title(AppColors.coral),
                               ),
                             ],
@@ -498,9 +475,7 @@ class HomeScreen extends ConsumerWidget {
                               Text('Steps', style: AppTextStyles.caption()),
                               const SizedBox(height: 2),
                               Text(
-                                live == null
-                                    ? '${watch.health.steps}'
-                                    : live.steps?.toString() ?? '-',
+                                stepsText,
                                 style: AppTextStyles.title(AppColors.lime),
                               ),
                             ],
@@ -515,7 +490,7 @@ class HomeScreen extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.cardGap),
                     AppCard(
                       icon: CupertinoIcons.arrow_down_circle_fill,
-                      title: 'Demo OS ${watch.update.version} Available',
+                      title: 'OrbitOS ${watch.update.version} Available',
                       subtitle: '${watch.update.sizeMb} MB • Ready to install',
                       borderColor: AppColors.lime.withValues(alpha: 0.4),
                       showArrow: true,

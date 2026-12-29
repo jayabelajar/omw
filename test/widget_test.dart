@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -44,6 +44,14 @@ void main() {
   testWidgets('Splash navigates to Pairing when not paired', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
+    const channel = MethodChannel('omw/watch');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'bluetoothAccess') return false;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
     await tester.pumpWidget(
       ProviderScope(
@@ -55,8 +63,7 @@ void main() {
 
     expect(find.text('Get Started'), findsOneWidget);
     await tester.tap(find.text('Get Started'));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
 
     expect(find.text('Pilih perangkat'), findsOneWidget);
     expect(find.text('Pindai ulang'), findsOneWidget);

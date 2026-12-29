@@ -79,7 +79,8 @@ class WatchControls(app: Application) {
                         "wallpaperLast" -> reply.success(wallpaper.lastPreview())
                         "wallpaperOptions" -> run(wallpaper.options(), reply)
                         "wallpaperInstall" -> run(wallpaper.install(requireNotNull(call.argument<ByteArray>("image")),
-                            requireNotNull(call.argument<Int>("slot"))), reply, timeoutSeconds = 600)
+                            requireNotNull(call.argument<Int>("slot")),
+                            call.argument<String>("position")), reply, timeoutSeconds = 600)
                         "battery" -> run(connector.settingsFeature().requestBattery().map { it.percentage }, reply)
                         "activity" -> run(connector.dataFeature().syncItem(FcSyncDataType.TODAY_TOTAL_DATA).map {
                             val data = it.toTodayTotal() ?: error("Ringkasan belum tersedia di jam.")

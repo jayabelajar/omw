@@ -136,9 +136,13 @@ class _FaceEditorScreenState extends ConsumerState<FaceEditorScreen> {
                     const SizedBox(height: 12),
                     AppCard(
                       title: 'Accent Color',
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
                           for (final color in _swatches)
                             GestureDetector(
                               onTap: () {
@@ -168,7 +172,8 @@ class _FaceEditorScreenState extends ConsumerState<FaceEditorScreen> {
                                 ),
                               ),
                             ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.cardGap),

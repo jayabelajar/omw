@@ -132,26 +132,23 @@ class MiniStatBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-              child: Text(
-                label,
-                style: AppTextStyles.caption(AppColors.textSecondary),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (valueText != null) ...[
-              const SizedBox(width: 4),
-              Text(
-                valueText!,
-                style: AppTextStyles.caption(AppColors.textPrimary),
-              ),
-            ],
-          ],
+        Text(
+          label,
+          style: AppTextStyles.caption(AppColors.textSecondary),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
+        if (valueText != null) ...[
+          const SizedBox(height: 1),
+          Text(
+            valueText!,
+            style: AppTextStyles.caption(AppColors.textPrimary).copyWith(
+              fontWeight: FontWeight.w600,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
         const SizedBox(height: 6),
         ClipRRect(
           borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
@@ -206,7 +203,7 @@ class SegmentedStorageBar extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
           child: SizedBox(
-            height: 12,
+            height: 10,
             child: Row(
               children: [
                 Expanded(flex: appsFlex, child: Container(color: AppColors.lime)),

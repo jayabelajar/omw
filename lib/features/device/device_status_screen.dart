@@ -1,5 +1,5 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme.dart';
@@ -43,48 +43,102 @@ class DeviceStatusScreen extends ConsumerWidget {
                 ),
                 children: [
                   AppCard(
-                    icon: CupertinoIcons.battery_75_percent,
-                    title: '${watch.batteryPercent}% Battery',
-                    subtitle: 'Demo Watch • ${watch.model}',
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: MiniStatBar(
-                            label: 'Battery',
-                            progress: watch.batteryPercent / 100,
-                            color: watch.isLowBattery
-                                ? AppColors.coral
-                                : AppColors.lime,
-                            valueText: '${watch.batteryPercent}%',
-                          ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.baseline,
+                                    textBaseline: TextBaseline.alphabetic,
+                                    children: [
+                                      Text(
+                                        '${watch.batteryPercent}%',
+                                        style: AppTextStyles.hero(),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'battery',
+                                        style: AppTextStyles.body(
+                                          AppColors.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${watch.deviceName} • ${watch.model}',
+                                    style: AppTextStyles.caption(),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              width: AppSpacing.iconButtonSize,
+                              height: AppSpacing.iconButtonSize,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.bg.withValues(alpha: 0.5),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: const Icon(
+                                CupertinoIcons.bolt_fill,
+                                size: AppSpacing.iconSize,
+                                color: AppColors.lime,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: MiniStatBar(
-                            label: 'Storage',
-                            progress: watch.storage.usedRatio,
-                            color: AppColors.blue,
-                            valueText:
-                                '${watch.storage.usedGb.toStringAsFixed(0)}GB',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: MiniStatBar(
-                            label: 'Memory',
-                            progress: watch.memoryPercent,
-                            color: AppColors.green,
-                            valueText: '${(watch.memoryPercent * 100).round()}%',
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: MiniStatBar(
-                            label: 'Signal',
-                            progress: watch.signalPercent,
-                            color: AppColors.yellow,
-                            valueText: '${(watch.signalPercent * 100).round()}%',
-                          ),
+                        const SizedBox(height: 18),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: MiniStatBar(
+                                label: 'Battery',
+                                progress: watch.batteryPercent / 100,
+                                color: watch.isLowBattery
+                                    ? AppColors.coral
+                                    : AppColors.lime,
+                                valueText: '${watch.batteryPercent}%',
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: MiniStatBar(
+                                label: 'Storage',
+                                progress: watch.storage.usedRatio,
+                                color: AppColors.blue,
+                                valueText:
+                                    '${watch.storage.usedGb.toStringAsFixed(0)}GB',
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: MiniStatBar(
+                                label: 'Memory',
+                                progress: watch.memoryPercent,
+                                color: AppColors.green,
+                                valueText:
+                                    '${(watch.memoryPercent * 100).round()}%',
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: MiniStatBar(
+                                label: 'Signal',
+                                progress: watch.signalPercent,
+                                color: AppColors.yellow,
+                                valueText:
+                                    '${(watch.signalPercent * 100).round()}%',
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -143,7 +197,8 @@ class DeviceStatusScreen extends ConsumerWidget {
                                 show: true,
                                 checkToShowDot: (spot, barData) =>
                                     spot.x == spots.last.x,
-                                getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                                getDotPainter: (_, _, _, _) =>
+                                    FlDotCirclePainter(
                                   radius: 5,
                                   color: AppColors.textPrimary,
                                   strokeWidth: 2,
@@ -183,7 +238,7 @@ class DeviceStatusScreen extends ConsumerWidget {
                         ? () async {
                             final confirmed = await showConfirmSheet(
                               context,
-                              title: 'Restart Demo Watch?',
+                              title: 'Restart Orbit One?',
                               message:
                                   'Your watch will power cycle and reconnect automatically.',
                               confirmLabel: 'Restart Watch',
@@ -191,7 +246,7 @@ class DeviceStatusScreen extends ConsumerWidget {
                             if (confirmed && context.mounted) {
                               await notifier.restartWatch();
                               if (context.mounted) {
-                                AppToast.show(context, 'Demo Watch restarted');
+                                AppToast.show(context, 'Orbit One restarted');
                               }
                             }
                           }

@@ -1,5 +1,6 @@
 package com.example.nadi
 
+import com.topstep.fitcloud.sdk.v2.model.config.FcDeviceInfo
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import com.topstep.fitcloud.sdk.v2.model.config.toBuilder
@@ -104,13 +105,21 @@ class WatchControls(app: Application) {
                         }, reply)
                         "reminders" -> {
                             val config = connector.configFeature()
-                            reply.success(mapOf("water" to config.getDrinkWaterConfig().isEnabled(),
-                                "movement" to config.getSedentaryConfig().isEnabled()))
+                            val settings = mutableMapOf("water" to config.getDrinkWaterConfig().isEnabled(),
+                                "movement" to config.getSedentaryConfig().isEnabled())
+                            if (config.getDeviceInfo().isSupportFeature(FcDeviceInfo.Feature.DND)) {
+                                settings["dnd"] = config.getDNDConfig().isEnabledAllDay()
+                            }
+                            reply.success(settings)
                         }
                         "setReminder" -> {
                             val config = connector.configFeature()
                             val enabled = requireNotNull(call.argument<Boolean>("enabled"))
                             val change = when (call.argument<String>("kind")) {
+                                "dnd" -> {
+                                    check(config.getDeviceInfo().isSupportFeature(FcDeviceInfo.Feature.DND)) { "Jam tidak mendukung Jangan Ganggu." }
+                                    config.setDNDConfig(config.getDNDConfig().toBuilder().setEnableAllDay(enabled).create())
+                                }
                                 "water" -> config.setDrinkWaterConfig(config.getDrinkWaterConfig().toBuilder().setEnabled(enabled).create())
                                 "movement" -> config.setSedentaryConfig(config.getSedentaryConfig().toBuilder().setEnabled(enabled).create())
                                 else -> error("Pengingat tidak dikenal.")

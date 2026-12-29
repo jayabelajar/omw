@@ -503,6 +503,8 @@ class _DirectWatchScreenState extends State<DirectWatchScreen> {
                           for (final item in {
                             'water': 'Minum',
                             'movement': 'Aktivitas',
+                            if (reminders!.containsKey('dnd'))
+                              'dnd': 'Jangan Ganggu seharian',
                           }.entries)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,

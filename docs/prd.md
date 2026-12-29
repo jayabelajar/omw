@@ -13,6 +13,7 @@ Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get
 | Aktivitas hari ini | Membaca total langkah, jarak dalam meter, dan energi dalam kilokalori dari ringkasan harian. |
 | Alarm | Membaca daftar, menambah alarm harian, dan mengubah status aktif alarm pilihan. Aplikasi mengambil daftar terkini sebelum menulis perubahan. |
 | Pengingat minum dan aktivitas | Membaca konfigurasi perangkat dan mengubah status aktif sambil mempertahankan jadwal. |
+| Jangan Ganggu seharian | Tersedia di Settings → Pengingat dan koneksi → Baca pengingat bila firmware melaporkan dukungan DND. OMW membaca konfigurasi dan mengubah opsi seharian dengan mempertahankan jadwal. |
 | Cari jam | Mengirim perintah mulai dan berhenti dari OMW. |
 | Detak jantung dan SpO2 | Meminta pengukuran langsung dan menampilkan sampel valid bila sensor memberikan hasil. |
 

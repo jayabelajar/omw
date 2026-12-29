@@ -21,19 +21,51 @@ class WatchControls(app: Application) {
     private val lifecycle = object : ProcessLifecycleManager() {}
     private val sdk = lazy { FcSDK.Builder(app, lifecycle).build() }
     private val connector get() = sdk.value.connector
+    private var scanning: io.reactivex.rxjava3.disposables.Disposable? = null
+    private var scanReply: MethodChannel.Result? = null
     private var busy = false
 
     fun foreground(active: Boolean) = lifecycle.setForeground(active)
 
     fun close() {
+        stopScan()
         if (sdk.isInitialized()) connector.close()
         lifecycle.release()
+    }
+
+    private fun stopScan() {
+        scanning?.dispose()
+        scanning = null
+        scanReply?.success(emptyList<Any>())
+        scanReply = null
+    }
+
+    private fun scan(reply: MethodChannel.Result) {
+        stopScan()
+        scanReply = reply
+        val nearby = linkedMapOf<String, Map<String, Any>>()
+        scanning = sdk.value.scanner.scan(10, TimeUnit.SECONDS, checkLocationServiceFirst = false, acceptEmptyDeviceName = true)
+            .take(8, TimeUnit.SECONDS)
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ device ->
+                nearby[device.address] = mapOf("id" to device.address,
+                    "name" to (device.name?.takeIf { it.isNotBlank() } ?: "Jam FitCloud"),
+                    "rssi" to device.rssi)
+            }, { error ->
+                scanReply = null
+                reply.error("scan", error.localizedMessage ?: "Pemindaian gagal.", null)
+            }, {
+                scanReply = null
+                reply.success(nearby.values.sortedByDescending { it["rssi"] as Int })
+            })
     }
 
     fun handle(call: MethodCall, reply: MethodChannel.Result) {
         if (busy) { reply.error("busy", "Tunggu perintah sebelumnya.", null); return }
         try {
             when (call.method) {
+                "scan" -> scan(reply)
+                "stopScan" -> { stopScan(); reply.success(null) }
                 "saved" -> reply.success(prefs.getString("address", null))
                 "state" -> reply.success(connector.getConnectorState().name)
                 "close" -> { connector.close(); reply.success(null) }
@@ -163,4 +195,3 @@ class WatchControls(app: Application) {
             })
     }
 }
-

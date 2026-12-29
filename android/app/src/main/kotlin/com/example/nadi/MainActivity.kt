@@ -25,13 +25,17 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    private var bluetoothReply: MethodChannel.Result? = null
     private var healthPermissionReply: MethodChannel.Result? = null
     private var png: ByteArray? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/watch")
-            .setMethodCallHandler(watchControls::handle)
+            .setMethodCallHandler { call, reply ->
+                if (call.method == "bluetoothAccess") requestBluetoothAccess(reply)
+                else watchControls.handle(call, reply)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "omw/health").setMethodCallHandler { call, result ->
             if (android.os.Build.VERSION.SDK_INT < 34) {
                 result.error("unsupported", "Sinkronisasi ini membutuhkan Android 14 atau lebih baru.", null)
@@ -90,8 +94,27 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private fun requestBluetoothAccess(reply: MethodChannel.Result) {
+        val required = if (android.os.Build.VERSION.SDK_INT >= 31) {
+            arrayOf(android.Manifest.permission.BLUETOOTH_SCAN, android.Manifest.permission.BLUETOOTH_CONNECT)
+        } else arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION)
+        val missing = required.filter { checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        when {
+            missing.isEmpty() -> reply.success(true)
+            bluetoothReply != null -> reply.error("busy", "Permintaan Bluetooth masih berjalan.", null)
+            else -> {
+                bluetoothReply = reply
+                requestPermissions(missing.toTypedArray(), 422)
+            }
+        }
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 422) {
+            bluetoothReply?.success(grantResults.isNotEmpty() && grantResults.all { it == android.content.pm.PackageManager.PERMISSION_GRANTED })
+            bluetoothReply = null
+        }
         if (requestCode == 421) {
             healthPermissionReply?.success(null)
             healthPermissionReply = null

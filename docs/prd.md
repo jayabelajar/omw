@@ -4,7 +4,7 @@
 
 ## Mode perangkat langsung di OMW
 
-Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get Started**, pindai iklan BLE atau masukkan alamat BLE dari informasi perangkat, lalu buka kontrol jam. Jam juga dapat memiliki alamat Bluetooth terpisah untuk panggilan. Binding pertama menggunakan identitas lokal OMW dan profil aktivitas. Binding ke identitas baru dapat menghapus riwayat lama. Setelah binding berhasil, OMW menyimpan alamat dan identitas untuk login berikutnya.
+Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get Started**, OMW memindai dengan scanner SDK, menampilkan nama jam, dan membuka dashboard untuk perangkat yang dipilih. OMW menyimpan pengenal BLE secara internal. Saat dibuka kembali, OMW mencoba menyambung ke perangkat tersimpan dan membaca ringkasan terbaru. Jam juga dapat memiliki alamat Bluetooth terpisah untuk panggilan. Binding pertama menggunakan identitas lokal OMW dan profil aktivitas. Binding ke identitas baru dapat menghapus riwayat lama. Setelah binding berhasil, OMW menyimpan alamat dan identitas untuk login berikutnya.
 
 | Kontrol pada OMW | Operasi di jam |
 |---|---|
@@ -16,6 +16,8 @@ Alur utama sekarang memakai SDK FitCloudPro di dalam APK Android OMW. Dari **Get
 | Detak jantung dan SpO2 | Meminta pengukuran langsung dan menampilkan sampel valid bila sensor memberikan hasil. |
 
 Uji fisik dengan FitCloudPro dihentikan berhasil melakukan binding dari OMW, membaca baterai, total aktivitas, daftar alarm, konfigurasi pengingat, serta sampel detak jantung dan SpO2 dari jam. Pengingat minum berhasil diaktifkan kemudian dikembalikan ke posisi semula.
+
+Dashboard perangkat memakai komponen kartu, pratinjau jam, cincin baterai, dan navigasi mengambang dari UI demo. Tab Beranda menampilkan nilai aktual dari SDK. Tab Aktivitas, Alarm, dan Pengaturan menjalankan operasi pada sesi yang sama. Pada uji Android 15, aplikasi yang dibuka kembali tersambung otomatis ke META S1 Lite. Setelah koneksi diputus, scanner mendeteksi kembali jam secara langsung. Memilih nama jam dari daftar membuka dashboard dengan baterai dan aktivitas terbaru.
 
 Kode native ada di [WatchControls.kt](../android/app/src/main/kotlin/com/example/nadi/WatchControls.kt) dan layar kontrol ada di [direct_watch_screen.dart](../lib/features/device/direct_watch_screen.dart). **Riwayat Health Connect** adalah jalur opsional. Bagian status dan rencana awal di bawah mendokumentasikan revisi sebelumnya.
 

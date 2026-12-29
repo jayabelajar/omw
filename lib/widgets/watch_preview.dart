@@ -10,10 +10,12 @@ class WatchPreview extends StatelessWidget {
     required this.face,
     this.size = 110,
     this.showComplications = true,
+    this.centerLabel,
   });
 
   final WatchFaceConfig face;
   final double size;
+  final String? centerLabel;
   final bool showComplications;
 
   @override
@@ -62,7 +64,7 @@ class WatchPreview extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          '10:09',
+          centerLabel ?? '10:09',
           style: AppTextStyles.title(AppColors.textPrimary).copyWith(
             fontSize: fontSize,
             fontWeight: FontWeight.w700,
@@ -70,7 +72,7 @@ class WatchPreview extends StatelessWidget {
             height: 1.0,
           ),
         ),
-        if (isLarge && face.category != WatchFaceCategory.minimal) ...[
+        if (centerLabel == null && isLarge && face.category != WatchFaceCategory.minimal) ...[
           const SizedBox(height: 3),
           Text(
             'TUE 29',

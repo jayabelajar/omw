@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
+
 import '../core/tokens.dart';
 
 class FloatingNavBar extends StatelessWidget {
@@ -7,10 +8,13 @@ class FloatingNavBar extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onTap,
+    this.items = _items,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
+
+  final List<({IconData icon, String label})> items;
 
   static const _items = [
     (icon: CupertinoIcons.home, label: 'Home'),
@@ -43,11 +47,11 @@ class FloatingNavBar extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var i = 0; i < _items.length; i++) ...[
+                for (var i = 0; i < items.length; i++) ...[
                   if (i > 0) const SizedBox(width: 8),
                   _NavItem(
-                    icon: _items[i].icon,
-                    label: _items[i].label,
+                    icon: items[i].icon,
+                    label: items[i].label,
                     selected: currentIndex == i,
                     onTap: () {
                       HapticFeedback.lightImpact();

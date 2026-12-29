@@ -1,4 +1,4 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -58,8 +58,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(seconds: 2));
 
-    expect(find.text('Pair Your Watch'), findsOneWidget);
-    expect(find.text('Scan for watches'), findsOneWidget);
+    expect(find.text('Pilih perangkat'), findsOneWidget);
+    expect(find.text('Pindai ulang'), findsOneWidget);
   });
 }
 

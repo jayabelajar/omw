@@ -18,6 +18,7 @@ void main() {
         calls.add(call.method);
         return switch (call.method) {
           'saved' => address,
+          'bluetoothAccess' => true,
           'state' => 'DISCONNECTED',
           'connect' => true,
           'battery' => 51,
@@ -30,12 +31,9 @@ void main() {
         const CupertinoApp(home: DirectWatchScreen(address: address)),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sambungkan kembali'));
-      await tester.pumpAndSettle();
-      expect(find.text('51%'), findsOneWidget);
-      await tester.tap(find.text('Sinkronkan aktivitas'));
-      await tester.pumpAndSettle();
+      expect(find.textContaining('51%'), findsOneWidget);
       expect(find.textContaining('320 langkah'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pengaturan'), findsOneWidget);
       expect(calls, containsAllInOrder(['connect', 'battery', 'activity']));
       await tester.pumpWidget(const SizedBox());
     },

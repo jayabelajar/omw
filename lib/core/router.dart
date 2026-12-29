@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/apps/apps_screen.dart';
 import '../features/device/device_status_screen.dart';
+import '../features/device/direct_watch_screen.dart';
 import '../features/faces/face_editor_screen.dart';
 import '../features/faces/faces_screen.dart';
 import '../features/find/find_watch_screen.dart';
@@ -25,6 +26,20 @@ GoRouter buildAppRouter() {
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/splash',
     routes: [
+      GoRoute(
+        path: '/watch',
+        builder: (context, state) {
+          final device = state.extra;
+          if (device is! Map || device['id'] is! String) {
+            return const PairingScreen();
+          }
+          return DirectWatchScreen(
+            key: ValueKey(device['id']),
+            address: device['id'],
+            name: device['name'] ?? 'META S1 Lite',
+          );
+        },
+      ),
       GoRoute(
         path: '/watch-sync',
         builder: (context, state) => const WatchSyncScreen(),

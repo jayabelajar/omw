@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/theme.dart';
@@ -16,6 +17,33 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted ||
+          GoRouterState.of(context).uri.queryParameters.containsKey('menu')) {
+        return;
+      }
+      try {
+        final saved = await const MethodChannel('omw/watch')
+            .invokeMethod<String>('saved');
+        if (saved != null &&
+            mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          context.go(
+            '/watch',
+            extra: {'id': saved, 'name': 'OLIKE META S1 LITE'},
+          );
+        }
+      } on PlatformException {
+        // Discovery remains available from the start screen.
+      } on MissingPluginException {
+        // Android provides the watch connector.
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final watch = ref.watch(watchControllerProvider);

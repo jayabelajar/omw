@@ -114,3 +114,7 @@ Preferensi demo boleh bertahan antarsesi. Status koneksi nyata harus berasal dar
 - Bagaimana hasil koneksi OMW ketika FitCloudPro sedang terhubung, dibandingkan setelah sesi FitCloudPro dilepas? Catat keadaan awal dan hasil kedua percobaan sebelum menyimpulkan penyebab timeout.
 - Setelah GATT berhasil ditemukan, layanan mana yang menyediakan informasi perangkat, dan pembacaan mana yang benar-benar diizinkan pada firmware unit ini?
 - Integrasi vendor apa yang tersedia untuk transfer dial dan sinkronisasi kesehatan pada model ini? Jawabannya menentukan fitur P2 yang dapat dipindahkan dari demo ke mode perangkat.
+
+## Verifikasi wallpaper pada META S1 Lite
+
+APK debug di HP terhubung melalui ADB nirkabel. Pengujian memakai handler Android OMW untuk mengirim gambar bawaan yoru.png ke slot kustom. SDK mengonfirmasi transfer dan aktivasi gaya selesai. Tampilan fisik panel jam belum diperiksa secara visual.
